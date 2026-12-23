@@ -291,7 +291,14 @@ create policy "Players update own bonus answers before close" on public.bonus_an
         and (q.closes_at is null or q.closes_at > now())
     )
   )
-  with check (player_id = (select auth.uid()));
+  with check (
+    player_id = (select auth.uid())
+    and exists (
+      select 1 from public.bonus_questions q
+      where q.id = question_id and q.published = true
+        and (q.closes_at is null or q.closes_at > now())
+    )
+  );
 create policy "Commissioner manages bonus answers" on public.bonus_answers
   for all to authenticated using (public.is_commissioner())
   with check (public.is_commissioner());
