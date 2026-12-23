@@ -158,10 +158,20 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+do $
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'on_auth_user_created'
+      and tgrelid = 'auth.users'::regclass
+      and not tgisinternal
+  ) then
+    create trigger on_auth_user_created
+      after insert on auth.users
+      for each row execute procedure public.handle_new_user();
+  end if;
+end;
+$;
 
 -- Security-definer helper avoids recursive RLS checks on profiles.
 create or replace function public.is_commissioner()
@@ -246,9 +256,8 @@ create policy "Commissioner manages scoring events" on public.scoring_events
 
 create policy "Members view score ledger" on public.score_entries
   for select to authenticated using (true);
-create policy "Commissioner manages score ledger" on public.score_entries
-  for all to authenticated using (public.is_commissioner())
-  with check (public.is_commissioner());
+create policy "Commissioner inserts score ledger entries" on public.score_entries
+  for insert to authenticated with check (public.is_commissioner());
 
 create policy "Members view published bonus questions" on public.bonus_questions
   for select to authenticated using (published or public.is_commissioner());
@@ -262,8 +271,16 @@ create policy "Commissioner manages bonus answer keys" on public.bonus_question_
 
 create policy "Players view own bonus answers" on public.bonus_answers
   for select to authenticated using (player_id = (select auth.uid()) or public.is_commissioner());
-create policy "Players submit own bonus answers" on public.bonus_answers
-  for insert to authenticated with check (player_id = (select auth.uid()));
+create policy "Players submit own open bonus answers" on public.bonus_answers
+  for insert to authenticated
+  with check (
+    player_id = (select auth.uid())
+    and exists (
+      select 1 from public.bonus_questions q
+      where q.id = question_id and q.published = true
+        and (q.closes_at is null or q.closes_at > now())
+    )
+  );
 create policy "Players update own bonus answers before close" on public.bonus_answers
   for update to authenticated
   using (
@@ -281,15 +298,34 @@ create policy "Commissioner manages bonus answers" on public.bonus_answers
 
 create policy "Members view bonus awards" on public.bonus_awards
   for select to authenticated using (true);
-create policy "Commissioner manages bonus awards" on public.bonus_awards
-  for all to authenticated using (public.is_commissioner())
-  with check (public.is_commissioner());
+create policy "Commissioner inserts bonus awards" on public.bonus_awards
+  for insert to authenticated with check (public.is_commissioner());
 
 create policy "Members view published announcements" on public.announcements
   for select to authenticated using (published or public.is_commissioner());
 create policy "Commissioner manages announcements" on public.announcements
   for all to authenticated using (public.is_commissioner())
   with check (public.is_commissioner());
+
+
+-- Keep scoring history append-only: corrections are new linked entries, never edits.
+create or replace function public.prevent_ledger_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  raise exception 'Scoring history is append-only. Add a correction entry instead.';
+end;
+$;
+
+create trigger score_entries_append_only
+  before update or delete on public.score_entries
+  for each row execute procedure public.prevent_ledger_mutation();
+
+create trigger bonus_awards_append_only
+  before update or delete on public.bonus_awards
+  for each row execute procedure public.prevent_ledger_mutation();
 
 -- Useful indexes for common dashboard and scoring queries.
 create index if not exists idx_episodes_season on public.episodes(season_id, episode_number);
