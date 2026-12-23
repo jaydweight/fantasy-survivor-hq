@@ -98,9 +98,15 @@ create table if not exists public.bonus_questions (
   answer_type text not null default 'text' check (answer_type in ('text', 'contestant', 'number', 'multiple_choice')),
   points integer not null default 0,
   closes_at timestamptz,
-  correct_answer text,
   published boolean not null default false,
   created_at timestamptz not null default now()
+);
+
+-- Correct answers are isolated from the player-visible question table.
+create table if not exists public.bonus_question_keys (
+  question_id uuid primary key references public.bonus_questions(id) on delete cascade,
+  correct_answer text not null,
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists public.bonus_answers (
@@ -175,7 +181,7 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on
   public.profiles, public.seasons, public.episodes, public.contestants,
   public.fantasy_teams, public.roster_slots, public.scoring_events,
-  public.score_entries, public.bonus_questions, public.bonus_answers,
+  public.score_entries, public.bonus_questions, public.bonus_question_keys, public.bonus_answers,
   public.bonus_awards, public.announcements
 to authenticated;
 
@@ -188,6 +194,7 @@ alter table public.roster_slots enable row level security;
 alter table public.scoring_events enable row level security;
 alter table public.score_entries enable row level security;
 alter table public.bonus_questions enable row level security;
+alter table public.bonus_question_keys enable row level security;
 alter table public.bonus_answers enable row level security;
 alter table public.bonus_awards enable row level security;
 alter table public.announcements enable row level security;
@@ -246,6 +253,10 @@ create policy "Commissioner manages score ledger" on public.score_entries
 create policy "Members view published bonus questions" on public.bonus_questions
   for select to authenticated using (published or public.is_commissioner());
 create policy "Commissioner manages bonus questions" on public.bonus_questions
+  for all to authenticated using (public.is_commissioner())
+  with check (public.is_commissioner());
+
+create policy "Commissioner manages bonus answer keys" on public.bonus_question_keys
   for all to authenticated using (public.is_commissioner())
   with check (public.is_commissioner());
 
