@@ -21,11 +21,13 @@ The Total Points tab also contains manually entered bonus totals. Those bonus to
 
 ## Formula validation and corrections
 
-The initial audit identified two incorrect formulas on the Total Points tab:
-- Corene's Finale formula referenced another player's contestant columns, understating her contestant total.
-- Evan's Episode 12 formula referenced another player's contestant columns, overstating his contestant total.
+The initial audit identified two incorrect formulas on the Total Points tab. The commissioner corrected those references in the updated workbook.
 
-The commissioner confirmed both were formula-reference errors and has corrected both formulas in the workbook's Total Points tab. The app's import process should still independently rebuild contestant points from the episode-level x marks and compare them with the corrected Total Points tab before accepting the Season 51 archive.
+A further formula-reference mismatch remains in one player's Finale formula: it points to a different player's three-column range instead of the correct five-column group. In the supplied workbook, the incorrect range happens to produce the same 31 points as the correct group, so the displayed contestant total is not affected. Correct this formula before using it as a trusted template.
+
+The updated workbook was independently recalculated from the episode-level x marks. All 13 displayed contestant-point totals match the independent reconstruction. The corrected contestant totals are therefore validated against the episode tabs. Manually entered bonus totals were retained separately and were not independently inferred from trivia answers.
+
+The app's import process should always rebuild contestant points from episode-level events and compare them with the workbook totals before accepting the Season 51 archive. It should not rely solely on spreadsheet formulas.
 
 ## Privacy and deployment
 
