@@ -125,6 +125,30 @@
               <p class="admin-muted">Only the commissioner can send invitations and manage roster assignments.</p>
             </article>
           </div>
+          <div class="admin-grid team-admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 05 · BUILD THE TEAMS</div><h3>Team management</h3>
+              <p class="admin-copy">Assign five contestants to each registered league member. Player rosters are locked; only the commissioner can make changes.</p>
+              <form id="teamForm" class="season-form">
+                <label for="teamSeason">Season</label><select id="teamSeason" required><option value="">Loading seasons…</option></select>
+                <label for="teamPlayer">Registered player</label><select id="teamPlayer" required><option value="">Choose a player…</option></select>
+                <div id="teamSlots">
+                  <label for="teamSlot1">Roster spot 1</label><select id="teamSlot1"><option value="">— Empty —</option></select>
+                  <label for="teamSlot2">Roster spot 2</label><select id="teamSlot2"><option value="">— Empty —</option></select>
+                  <label for="teamSlot3">Roster spot 3</label><select id="teamSlot3"><option value="">— Empty —</option></select>
+                  <label for="teamSlot4">Roster spot 4</label><select id="teamSlot4"><option value="">— Empty —</option></select>
+                  <label for="teamSlot5">Roster spot 5</label><select id="teamSlot5"><option value="">— Empty —</option></select>
+                </div>
+                <button class="gold-button admin-submit" type="submit">SAVE TEAM ROSTER <i class="bi bi-shield-check ms-2"></i></button>
+                <p class="admin-message" id="teamMessage" role="status"></p>
+              </form>
+            </article>
+            <article class="content-card admin-card">
+              <div class="kicker">COMMISSIONER CONTROL</div><h3>Roster assignments</h3>
+              <p class="admin-copy">Choose a registered player to review or edit their five roster spots. Leave a spot empty to remove that contestant.</p>
+              <div id="teamRosterSummary" class="team-roster-summary"><p class="admin-muted">Choose a season and player to load their roster.</p></div>
+            </article>
+          </div>
           <div class="admin-grid contestant-admin-grid">
             <article class="content-card admin-card">
               <div class="kicker">STEP 04 · THE CAST</div><h3>Contestant management</h3>
