@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await loadSeasons();};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -62,6 +62,32 @@
     list.innerHTML=data.map(s=>'<div class="season-list-row"><div><strong></strong><small></small></div><span class="season-status-badge"></span></div>').join("");
     [...list.children].forEach((row,i)=>{const s=data[i];row.querySelector("strong").textContent=s.title;row.querySelector("small").textContent="Season "+s.season_number;row.querySelector(".season-status-badge").textContent=s.status.replace("_"," ");});
   }
+  async function loadPlayers(){
+    const list=document.getElementById("playerList"),count=document.getElementById("playerCount");
+    list.innerHTML='<p class="admin-muted">Loading players…</p>';
+    const {data,error}=await db.from("league_players").select("id, display_name, invite_status, profile_id").order("display_name");
+    if(error){list.innerHTML='<p class="admin-error"></p>';list.querySelector("p").textContent=error.message;return;}
+    count.textContent=(data?.length||0)+" PLAYERS";
+    if(!data?.length){list.innerHTML='<p class="admin-muted">No players yet. Add the returning Season 51 roster to get started.</p>';return;}
+    list.innerHTML=data.map(()=>'<div class="player-list-row"><span class="player-avatar"></span><strong></strong><span class="player-status"></span></div>').join("");
+    [...list.children].forEach((row,i)=>{const p=data[i];row.querySelector(".player-avatar").textContent=p.display_name.slice(0,1).toUpperCase();row.querySelector("strong").textContent=p.display_name;const status=p.profile_id?"registered":p.invite_status;row.querySelector(".player-status").textContent=status;row.querySelector(".player-status").className="player-status status-"+status;});
+  }
+  document.getElementById("playerForm")?.addEventListener("submit",async e=>{
+    e.preventDefault();const message=document.getElementById("playerMessage"),button=e.currentTarget.querySelector("button[type=submit]");
+    const display_name=document.getElementById("playerName").value.trim();if(!display_name)return;
+    button.disabled=true;message.textContent="Adding player…";
+    const {error}=await db.from("league_players").insert({display_name});
+    if(error){message.textContent=error.code==="23505"?"That player is already on the roster.":error.message;}
+    else{message.textContent=display_name+" added to the league.";e.currentTarget.reset();await loadPlayers();}
+    button.disabled=false;
+  });
+  document.getElementById("seedPlayersButton")?.addEventListener("click",async e=>{
+    const button=e.currentTarget,message=document.getElementById("playerMessage");button.disabled=true;message.textContent="Adding returning players…";
+    const names=["Kira","Jay","Kennedy","Camden","Hunter","Cayli","Crew","Jacinda","Eric","Savannah","Corene","Brielle","Evan"];
+    const {error}=await db.from("league_players").upsert(names.map(display_name=>({display_name})),{onConflict:"display_name",ignoreDuplicates:true});
+    if(error)message.textContent=error.message;else message.textContent="Season 51 roster added. Existing players were left unchanged.";
+    await loadPlayers();button.disabled=false;
+  });
   document.getElementById("seasonForm")?.addEventListener("submit",async e=>{
     e.preventDefault();const message=document.getElementById("seasonMessage"),button=e.currentTarget.querySelector("button[type=submit]");message.textContent="Saving season…";button.disabled=true;
     const season_number=Number(document.getElementById("seasonNumber").value),title=document.getElementById("seasonTitle").value.trim(),status=document.getElementById("seasonStatus").value;
