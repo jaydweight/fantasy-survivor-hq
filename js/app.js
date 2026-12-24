@@ -363,7 +363,7 @@
     button.disabled=true;episodeMessage.textContent="Adding episode…";
     const {error}=await db.from("episodes").insert({season_id,episode_number,title,aired_on,status});
     if(error)episodeMessage.textContent=error.code==="23505"?"That episode number already exists for this season.":error.message;
-    else{episodeMessage.textContent="Episode "+episode_number+" added.";event.currentTarget.reset();document.getElementById("episodeStatus").value="upcoming";await loadEpisodes();}
+    else{episodeMessage.textContent="Episode "+episode_number+" added.";document.getElementById("episodeNumber").value="";document.getElementById("episodeTitle").value="";document.getElementById("episodeDate").value="";document.getElementById("episodeStatus").value="upcoming";await loadEpisodes();}
     button.disabled=false;
   });
 
