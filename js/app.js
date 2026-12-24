@@ -86,7 +86,7 @@
     if(error){contestantList.innerHTML='<p class="admin-error"></p>';contestantList.querySelector("p").textContent=error.message;return;}
     contestantCount.textContent=(data?.length||0)+" CONTESTANTS";
     if(!data?.length){contestantList.innerHTML='<p class="admin-muted">No contestants entered for this season yet. Add the cast when it is announced.</p>';return;}
-    contestantList.innerHTML=data.map(()=>'<div class="contestant-row"><div class="contestant-main"><strong></strong><small></small></div><select aria-label="Contestant status"><option value="active">Active</option><option value="eliminated">Eliminated</option><option value="winner">Winner</option></select></div>').join("");
+    contestantList.innerHTML=data.map(()=>'<div class="contestant-row"><div class="contestant-main"><strong></strong><small></small></div><div class="contestant-actions"><select aria-label="Contestant status"><option value="active">Active</option><option value="eliminated">Eliminated</option><option value="winner">Winner</option></select><button type="button" class="contestant-delete" aria-label="Delete contestant">Delete</button></div></div>').join("");
     [...contestantList.children].forEach((row,i)=>{
       const contestant=data[i];
       row.querySelector("strong").textContent=contestant.full_name;
@@ -98,6 +98,14 @@
         if(updateError){document.getElementById("contestantMessage").textContent=updateError.message;statusSelect.value=contestant.status;}
         else{contestant.status=statusSelect.value;document.getElementById("contestantMessage").textContent=contestant.full_name+" updated.";}
         statusSelect.disabled=false;
+      });
+      const deleteButton=row.querySelector(".contestant-delete");
+      deleteButton.addEventListener("click",async()=>{
+        if(!confirm("Delete "+contestant.full_name+" from this season? This cannot be undone."))return;
+        deleteButton.disabled=true;
+        const {error:deleteError}=await db.from("contestants").delete().eq("id",contestant.id);
+        if(deleteError){document.getElementById("contestantMessage").textContent="Could not delete "+contestant.full_name+". If assigned to a team or used in scoring, remove those references first. "+deleteError.message;deleteButton.disabled=false;}
+        else{document.getElementById("contestantMessage").textContent=contestant.full_name+" deleted.";await loadContestants();}
       });
     });
   }
