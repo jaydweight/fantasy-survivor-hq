@@ -49,7 +49,28 @@
     const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
+  const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await loadSeasons();};
+  const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
+  document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
+  document.getElementById("backToOverview")?.addEventListener("click",showOverview);
+  async function loadSeasons(){
+    const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
+    const {data,error}=await db.from("seasons").select("id, season_number, title, status, created_at").order("season_number",{ascending:false});
+    if(error){list.innerHTML='<p class="admin-error"></p>';list.querySelector("p").textContent=error.message;return;}
+    if(!data?.length){list.innerHTML='<p class="admin-muted">No seasons yet. Create Season 51 to begin importing your archive, then add Season 52.</p>';return;}
+    list.innerHTML=data.map(s=>'<div class="season-list-row"><div><strong></strong><small></small></div><span class="season-status-badge"></span></div>').join("");
+    [...list.children].forEach((row,i)=>{const s=data[i];row.querySelector("strong").textContent=s.title;row.querySelector("small").textContent="Season "+s.season_number;row.querySelector(".season-status-badge").textContent=s.status.replace("_"," ");});
+  }
+  document.getElementById("seasonForm")?.addEventListener("submit",async e=>{
+    e.preventDefault();const message=document.getElementById("seasonMessage"),button=e.currentTarget.querySelector("button[type=submit]");message.textContent="Saving season…";button.disabled=true;
+    const season_number=Number(document.getElementById("seasonNumber").value),title=document.getElementById("seasonTitle").value.trim(),status=document.getElementById("seasonStatus").value;
+    const {error}=await db.from("seasons").insert({season_number,title,status});
+    if(error){message.textContent=error.message;}else{message.textContent=title+" created successfully.";e.currentTarget.reset();await loadSeasons();}
+    button.disabled=false;
+  });
   db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setupPassword();refreshAccount();});
+
   refreshAccount();
   if(location.hash.includes("type=invite")||location.hash.includes("type=recovery"))setupPassword();
 })();
