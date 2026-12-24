@@ -166,7 +166,27 @@
               <p class="admin-copy">Choose a registered player to review or edit their five roster spots. Leave a spot empty to remove that contestant.</p>
               <div id="teamRosterSummary" class="team-roster-summary"><p class="admin-muted">Choose a season and player to load their roster.</p></div>
             </article>
+          </          <div class="admin-grid episode-admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 06 · THE EPISODES</div><h3>Episode management</h3>
+              <p class="admin-copy">Create the episode schedule for a season. You can update the title, air date, and status as the season progresses.</p>
+              <form id="episodeForm" class="season-form">
+                <label for="episodeSeason">Season</label><select id="episodeSeason" required><option value="">Loading seasons…</option></select>
+                <label for="episodeNumber">Episode number</label><input id="episodeNumber" type="number" min="1" max="99" placeholder="1" required>
+                <label for="episodeTitle">Episode title (optional)</label><input id="episodeTitle" type="text" maxlength="120" placeholder="Premiere">
+                <label for="episodeDate">Air date (optional)</label><input id="episodeDate" type="date">
+                <label for="episodeStatus">Status</label><select id="episodeStatus"><option value="upcoming">Upcoming</option><option value="scoring">Ready for scoring</option><option value="finalized">Finalized</option></select>
+                <button class="gold-button admin-submit" type="submit">ADD EPISODE <i class="bi bi-plus-lg ms-2"></i></button>
+                <p class="admin-message" id="episodeMessage" role="status"></p>
+              </form>
+            </article>
+            <article class="content-card admin-card">
+              <div class="section-title-row"><div><div class="kicker">SEASON SCHEDULE</div><h3>Episodes</h3></div><span class="archive-tag" id="episodeCount">0 EPISODES</span></div>
+              <p class="admin-copy">Update an episode's details or status here. Episode records will later connect directly to scoring.</p>
+              <div id="episodeList" class="episode-list"><p class="admin-muted">Choose a season to view episodes.</p></div>
+            </article>
           </div>
+div>
 
         </section>
 
