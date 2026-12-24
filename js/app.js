@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -88,6 +88,38 @@
     if(error)message.textContent=error.message;else message.textContent="Season 51 roster added. Existing players were left unchanged.";
     await loadPlayers();button.disabled=false;
   });
+
+  const invitePlayerSelect=document.getElementById("invitePlayer");
+  const newInviteNameWrap=document.getElementById("newInviteNameWrap");
+  const newInviteName=document.getElementById("newInviteName");
+  invitePlayerSelect?.addEventListener("change",()=>{
+    const isNew=invitePlayerSelect.value==="__new__";
+    newInviteNameWrap.hidden=!isNew;
+    newInviteName.required=isNew;
+  });
+  async function loadInvitePlayers(){
+    if(!invitePlayerSelect)return;
+    const {data,error}=await db.from("league_players").select("id, display_name").order("display_name");
+    invitePlayerSelect.innerHTML='<option value="">Choose a roster player…</option>';
+    if(error){
+      invitePlayerSelect.innerHTML='<option value="">Unable to load roster</option>';
+      document.getElementById("inviteMessage").textContent="Unable to load roster: "+error.message;
+      return;
+    }
+    (data||[]).forEach(player=>{
+      const option=document.createElement("option");
+      option.value=player.id;option.textContent=player.display_name;
+      invitePlayerSelect.appendChild(option);
+    });
+    const addNew=document.createElement("option");
+    addNew.value="__new__";addNew.textContent="＋ Add a new player";
+    invitePlayerSelect.appendChild(addNew);
+  }
+  document.getElementById("inviteForm")?.addEventListener("submit",event=>{
+    event.preventDefault();
+    document.getElementById("inviteMessage").textContent="The secure invitation service is not connected yet. No invitation has been sent.";
+  });
+
   document.getElementById("seasonForm")?.addEventListener("submit",async e=>{
     e.preventDefault();const message=document.getElementById("seasonMessage"),button=e.currentTarget.querySelector("button[type=submit]");message.textContent="Saving season…";button.disabled=true;
     const season_number=Number(document.getElementById("seasonNumber").value),title=document.getElementById("seasonTitle").value.trim(),status=document.getElementById("seasonStatus").value;
