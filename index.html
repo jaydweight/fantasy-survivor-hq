@@ -125,6 +125,24 @@
               <p class="admin-muted">Only the commissioner can send invitations and manage roster assignments.</p>
             </article>
           </div>
+          <div class="admin-grid contestant-admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 04 · THE CAST</div><h3>Contestant management</h3>
+              <p class="admin-copy">Add the cast once CBS announces the season. Each contestant belongs to a season and can be assigned to a tribe.</p>
+              <form id="contestantForm" class="season-form">
+                <label for="contestantSeason">Season</label><select id="contestantSeason" required><option value="">Loading seasons…</option></select>
+                <label for="contestantName">Contestant name</label><input id="contestantName" type="text" maxlength="100" placeholder="Full name" required>
+                <label for="contestantTribe">Tribe</label><input id="contestantTribe" type="text" maxlength="80" placeholder="Tribe name (optional)">
+                <button class="gold-button admin-submit" type="submit">ADD CONTESTANT <i class="bi bi-person-plus ms-2"></i></button>
+                <p class="admin-message" id="contestantMessage" role="status"></p>
+              </form>
+            </article>
+            <article class="content-card admin-card contestant-roster-card">
+              <div class="section-title-row"><div><div class="kicker">THE ISLAND ROSTER</div><h3>Contestants</h3></div><span class="archive-tag" id="contestantCount">0 CONTESTANTS</span></div>
+              <p class="admin-copy">Choose a season to view its cast. Update a contestant's status as the game unfolds.</p>
+              <div id="contestantList" class="contestant-list"><p class="admin-muted">Select a season to view contestants.</p></div>
+            </article>
+          </div>
           <div class="admin-grid team-admin-grid">
             <article class="content-card admin-card">
               <div class="kicker">STEP 05 · BUILD THE TEAMS</div><h3>Team management</h3>
@@ -147,24 +165,6 @@
               <div class="kicker">COMMISSIONER CONTROL</div><h3>Roster assignments</h3>
               <p class="admin-copy">Choose a registered player to review or edit their five roster spots. Leave a spot empty to remove that contestant.</p>
               <div id="teamRosterSummary" class="team-roster-summary"><p class="admin-muted">Choose a season and player to load their roster.</p></div>
-            </article>
-          </div>
-          <div class="admin-grid contestant-admin-grid">
-            <article class="content-card admin-card">
-              <div class="kicker">STEP 04 · THE CAST</div><h3>Contestant management</h3>
-              <p class="admin-copy">Add the cast once CBS announces the season. Each contestant belongs to a season and can be assigned to a tribe.</p>
-              <form id="contestantForm" class="season-form">
-                <label for="contestantSeason">Season</label><select id="contestantSeason" required><option value="">Loading seasons…</option></select>
-                <label for="contestantName">Contestant name</label><input id="contestantName" type="text" maxlength="100" placeholder="Full name" required>
-                <label for="contestantTribe">Tribe</label><input id="contestantTribe" type="text" maxlength="80" placeholder="Tribe name (optional)">
-                <button class="gold-button admin-submit" type="submit">ADD CONTESTANT <i class="bi bi-person-plus ms-2"></i></button>
-                <p class="admin-message" id="contestantMessage" role="status"></p>
-              </form>
-            </article>
-            <article class="content-card admin-card contestant-roster-card">
-              <div class="section-title-row"><div><div class="kicker">THE ISLAND ROSTER</div><h3>Contestants</h3></div><span class="archive-tag" id="contestantCount">0 CONTESTANTS</span></div>
-              <p class="admin-copy">Choose a season to view its cast. Update a contestant's status as the game unfolds.</p>
-              <div id="contestantList" class="contestant-list"><p class="admin-muted">Select a season to view contestants.</p></div>
             </article>
           </div>
 
