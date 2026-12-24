@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup(),loadEpisodeSetup()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup(),loadEpisodeSetup(),loadScoringSetup()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -364,6 +364,172 @@
     const {error}=await db.from("episodes").insert({season_id,episode_number,title,aired_on,status});
     if(error)episodeMessage.textContent=error.code==="23505"?"That episode number already exists for this season.":error.message;
     else{episodeMessage.textContent="Episode "+episode_number+" added.";document.getElementById("episodeNumber").value="";document.getElementById("episodeTitle").value="";document.getElementById("episodeDate").value="";document.getElementById("episodeStatus").value="upcoming";await loadEpisodes();}
+    button.disabled=false;
+  });
+
+  // Step 07: scoring events, team preview, and append-only score awards.
+  const scoreSeason=document.getElementById("scoreSeason"),eventSeason=document.getElementById("eventSeason");
+  const scoreEpisode=document.getElementById("scoreEpisode"),scoreContestant=document.getElementById("scoreContestant");
+  const scoreEvent=document.getElementById("scoreEvent"),scorePoints=document.getElementById("scorePoints");
+  const scorePreview=document.getElementById("scorePreview"),scoreMessage=document.getElementById("scoreMessage");
+  const scoreEntryList=document.getElementById("scoreEntryList"),scoreEntryCount=document.getElementById("scoreEntryCount");
+  const eventMessage=document.getElementById("eventMessage");
+  let scoringTeams=[];
+  const standardScoringEvents=[
+    ["survive_episode","Survive an episode",2],
+    ["team_immunity","Win team immunity",3],
+    ["team_reward","Win team reward",2],
+    ["individual_immunity","Win individual immunity",5],
+    ["individual_reward","Win individual reward",3],
+    ["find_idol_advantage","Find an idol or advantage",4],
+    ["play_idol_negate_votes","Successfully play an idol/advantage to negate votes",5],
+    ["receive_votes_survive","Receive Tribal votes and survive",1],
+    ["voted_out_idol_pocket","Voted out with an idol in pocket",-2],
+    ["merge","Reach the merge",5],
+    ["final_six","Reach the Final 6",5],
+    ["final_three_tribal","Reach the Final 3 / Final Tribal",8],
+    ["season_winner","Win the season",15],
+    ["final_tribal_votes","Receive Final Tribal votes",2]
+  ];
+  async function loadScoringSetup(){
+    if(!scoreSeason||!eventSeason)return;
+    const {data:seasons,error}=await db.from("seasons").select("id,season_number,title").order("season_number",{ascending:false});
+    if(error){scoreMessage.textContent=error.message;return;}
+    const options=(seasons||[]).map(s=>({value:s.id,label:s.title}));
+    [scoreSeason,eventSeason].forEach(select=>{
+      const old=select.value;select.innerHTML="";
+      options.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;select.appendChild(option);});
+      if(options.some(item=>item.value===old))select.value=old;
+    });
+    const s52=(seasons||[]).find(s=>Number(s.season_number)===52);
+    if(s52){scoreSeason.value=s52.id;eventSeason.value=s52.id;}
+    await Promise.all([loadScoringEpisodes(),loadScoringContestants(),loadScoringEvents(),loadScoreEntries()]);
+  }
+  async function loadScoringEpisodes(){
+    const seasonId=scoreSeason.value;
+    scoreEpisode.innerHTML='<option value="">Choose an episode…</option>';
+    if(!seasonId)return;
+    const {data,error}=await db.from("episodes").select("id,episode_number,title,status").eq("season_id",seasonId).order("episode_number");
+    if(error){scoreMessage.textContent=error.message;return;}
+    (data||[]).forEach(ep=>{const o=document.createElement("option");o.value=ep.id;o.textContent="Episode "+ep.episode_number+(ep.title?" · "+ep.title:"")+(ep.status==="finalized"?" · Finalized":"");scoreEpisode.appendChild(o);});
+  }
+  async function loadScoringContestants(){
+    const seasonId=scoreSeason.value;
+    scoreContestant.innerHTML='<option value="">Choose a contestant…</option>';
+    if(!seasonId)return;
+    const {data,error}=await db.from("contestants").select("id,full_name,status").eq("season_id",seasonId).order("full_name");
+    if(error){scoreMessage.textContent=error.message;return;}
+    (data||[]).forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.full_name+(c.status==="eliminated"?" · Eliminated":"");scoreContestant.appendChild(o);});
+    await loadScoringTeamPreview();
+  }
+  async function loadScoringEvents(){
+    const seasonId=eventSeason.value;
+    const {data,error}=await db.from("scoring_events").select("id,event_code,event_name,default_points,active").eq("season_id",seasonId).order("event_name");
+    if(error){eventMessage.textContent=error.message;return;}
+    const active=(data||[]).filter(e=>e.active);
+    scoreEvent.innerHTML='<option value="">Choose an event…</option>';
+    active.forEach(e=>{const o=document.createElement("option");o.value=e.id;o.textContent=e.event_name+" ("+(e.default_points>0?"+":"")+e.default_points+")";o.dataset.points=e.default_points;scoreEvent.appendChild(o);});
+    const list=document.getElementById("scoringEventList");
+    list.innerHTML=(data||[]).length?"":'<p class="admin-muted">No scoring events yet. Load the standard rules to get started.</p>';
+    (data||[]).forEach(e=>{
+      const row=document.createElement("div");row.className="scoring-event-row";
+      const name=document.createElement("strong");name.textContent=e.event_name;
+      const points=document.createElement("span");points.textContent=(e.default_points>0?"+":"")+e.default_points+" pts";
+      const activeTag=document.createElement("small");activeTag.textContent=e.active?"ACTIVE":"INACTIVE";
+      row.append(name,points,activeTag);list.appendChild(row);
+    });
+    if(scoreEvent.options.length>1&&!scoreEvent.value)scoreEvent.selectedIndex=1;
+    updateScoreDefault();
+  }
+  async function loadScoringTeamPreview(){
+    const contestantId=scoreContestant.value,seasonId=scoreSeason.value;
+    scoringTeams=[];
+    if(!contestantId||!seasonId){scorePreview.innerHTML='<p class="admin-muted">Choose a contestant to preview which teams will score.</p>';return;}
+    scorePreview.innerHTML='<p class="admin-muted">Checking team rosters…</p>';
+    const {data,error}=await db.from("roster_slots").select("team_id, fantasy_teams!inner(id,season_id,team_name)").eq("contestant_id",contestantId).eq("fantasy_teams.season_id",seasonId);
+    if(error){scorePreview.textContent="Unable to preview teams: "+error.message;return;}
+    scoringTeams=(data||[]).map(r=>r.fantasy_teams).filter(Boolean);
+    scorePreview.innerHTML="";
+    const heading=document.createElement("strong");heading.textContent=scoringTeams.length+" fantasy team"+(scoringTeams.length===1?"":"s")+" will receive points";
+    scorePreview.appendChild(heading);
+    if(!scoringTeams.length){const note=document.createElement("p");note.className="admin-muted";note.textContent="No team currently has this contestant on its roster. No points can be awarded.";scorePreview.appendChild(note);return;}
+    const list=document.createElement("ul");scoringTeams.forEach(team=>{const li=document.createElement("li");li.textContent=team.team_name||"Fantasy team";list.appendChild(li);});scorePreview.appendChild(list);
+  }
+  function updateScoreDefault(){
+    const option=scoreEvent.options[scoreEvent.selectedIndex];
+    if(option?.dataset.points!==undefined)scorePoints.value=option.dataset.points;
+  }
+  async function loadScoreEntries(){
+    const seasonId=scoreSeason.value;
+    if(!seasonId)return;
+    scoreEntryList.innerHTML='<p class="admin-muted">Loading score history…</p>';
+    const {data,error}=await db.from("score_entries").select("id,points,explanation,created_at,episode_id,team_id,contestant_id,scoring_event_id").eq("season_id",seasonId).order("created_at",{ascending:false}).limit(40);
+    if(error){scoreEntryList.textContent=error.message;return;}
+    scoreEntryCount.textContent=(data?.length||0)+" ENTRIES";
+    if(!data?.length){scoreEntryList.innerHTML='<p class="admin-muted">No score entries have been recorded for this season.</p>';return;}
+    const teamIds=[...new Set(data.map(e=>e.team_id))],contestantIds=[...new Set(data.map(e=>e.contestant_id).filter(Boolean))],eventIds=[...new Set(data.map(e=>e.scoring_event_id).filter(Boolean))],episodeIds=[...new Set(data.map(e=>e.episode_id).filter(Boolean))];
+    const [teams,contestants,events,episodes]=await Promise.all([
+      db.from("fantasy_teams").select("id,team_name").in("id",teamIds),
+      db.from("contestants").select("id,full_name").in("id",contestantIds),
+      db.from("scoring_events").select("id,event_name").in("id",eventIds),
+      db.from("episodes").select("id,episode_number").in("id",episodeIds)
+    ]);
+    const lookup=(rows,id,key)=>((rows||[]).find(x=>x.id===id)||{})[key]||"";
+    scoreEntryList.innerHTML="";
+    data.forEach(entry=>{
+      const row=document.createElement("div");row.className="score-entry-row";
+      const main=document.createElement("div");main.className="score-entry-main";
+      const title=document.createElement("strong");title.textContent=lookup(teams.data,entry.team_id,"team_name")||"Fantasy team";
+      const detail=document.createElement("small");detail.textContent=[lookup(contestants.data,entry.contestant_id,"full_name"),lookup(events.data,entry.scoring_event_id,"event_name"),entry.episode_id?"Episode "+lookup(episodes.data,entry.episode_id,"episode_number"):""].filter(Boolean).join(" · ");
+      const points=document.createElement("span");points.className="score-entry-points";points.textContent=(entry.points>0?"+":"")+entry.points;
+      main.append(title,detail);row.append(main,points);
+      if(entry.explanation){const note=document.createElement("small");note.className="score-entry-note";note.textContent=entry.explanation;row.appendChild(note);}
+      scoreEntryList.appendChild(row);
+    });
+  }
+  scoreSeason?.addEventListener("change",async()=>{await Promise.all([loadScoringEpisodes(),loadScoringContestants(),loadScoreEntries()]);});
+  scoreContestant?.addEventListener("change",loadScoringTeamPreview);
+  scoreEvent?.addEventListener("change",updateScoreDefault);
+  eventSeason?.addEventListener("change",loadScoringEvents);
+  document.getElementById("seedScoringEventsButton")?.addEventListener("click",async buttonEvent=>{
+    const button=buttonEvent.currentTarget,season_id=eventSeason.value;
+    if(!season_id)return;
+    button.disabled=true;eventMessage.textContent="Loading standard scoring rules…";
+    const rows=standardScoringEvents.map(([event_code,event_name,default_points])=>({season_id,event_code,event_name,default_points,active:true}));
+    const {error}=await db.from("scoring_events").upsert(rows,{onConflict:"season_id,event_code",ignoreDuplicates:true});
+    if(error)eventMessage.textContent=error.message;
+    else{eventMessage.textContent="Standard scoring rules loaded. Existing event values were preserved.";await loadScoringEvents();}
+    button.disabled=false;
+  });
+  document.getElementById("scoringEventForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    const season_id=eventSeason.value,event_name=document.getElementById("eventName").value.trim();
+    const event_code=document.getElementById("eventCode").value.trim().toLowerCase().replace(/[^a-z0-9_]+/g,"_").replace(/^_+|_+$/g,"");
+    const default_points=Number(document.getElementById("eventPoints").value);
+    if(!season_id||!event_name||!event_code)return;
+    button.disabled=true;eventMessage.textContent="Adding scoring event…";
+    const {error}=await db.from("scoring_events").insert({season_id,event_code,event_name,default_points,active:true});
+    if(error)eventMessage.textContent=error.code==="23505"?"That event code already exists for this season.":error.message;
+    else{eventMessage.textContent=event_name+" added.";event.currentTarget.reset();eventSeason.value=season_id;await loadScoringEvents();}
+    button.disabled=false;
+  });
+  document.getElementById("scoreForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("awardPointsButton");
+    const season_id=scoreSeason.value,episode_id=scoreEpisode.value,contestant_id=scoreContestant.value,scoring_event_id=scoreEvent.value;
+    const points=Number(scorePoints.value),explanation=document.getElementById("scoreExplanation").value.trim()||null;
+    if(!season_id||!episode_id||!contestant_id||!scoring_event_id||!Number.isInteger(points)){scoreMessage.textContent="Complete all scoring fields with a whole-number point value.";return;}
+    if(!scoringTeams.length){scoreMessage.textContent="No fantasy teams own this contestant. No entries were created.";return;}
+    const contestantName=scoreContestant.options[scoreContestant.selectedIndex].textContent;
+    const eventName=scoreEvent.options[scoreEvent.selectedIndex].textContent;
+    const teamNames=scoringTeams.map(t=>t.team_name||"Fantasy team").join(", ");
+    if(!confirm("Award "+(points>0?"+":"")+points+" points for "+eventName+" to "+contestantName+"?\n\nReceiving teams: "+teamNames+"\n\nThis creates "+scoringTeams.length+" permanent ledger entr"+(scoringTeams.length===1?"y":"ies")+". This action cannot be undone."))return;
+    button.disabled=true;scoreMessage.textContent="Recording score entries…";
+    const rows=scoringTeams.map(team=>({season_id,episode_id,team_id:team.id,contestant_id,scoring_event_id,points,explanation}));
+    const {error}=await db.from("score_entries").insert(rows);
+    if(error)scoreMessage.textContent="The award was not confirmed. Database response: "+error.message;
+    else{scoreMessage.textContent="Award recorded for "+scoringTeams.length+" team"+(scoringTeams.length===1?"":"s")+". The ledger is updated.";document.getElementById("scoreExplanation").value="";await loadScoreEntries();}
     button.disabled=false;
   });
 
