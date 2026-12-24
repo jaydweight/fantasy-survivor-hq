@@ -354,6 +354,7 @@ create table if not exists public.league_players (
   created_at timestamptz not null default now()
 );
 create unique index if not exists idx_league_players_name on public.league_players (lower(display_name));
+create unique index if not exists idx_league_players_display_name_exact on public.league_players (display_name);
 grant select, insert, update, delete on public.league_players to authenticated;
 alter table public.league_players enable row level security;
 drop policy if exists "Commissioner manages league players" on public.league_players;
