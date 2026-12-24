@@ -357,10 +357,20 @@ create unique index if not exists idx_league_players_name on public.league_playe
 create unique index if not exists idx_league_players_display_name_exact on public.league_players (display_name);
 grant select, insert, update, delete on public.league_players to authenticated;
 alter table public.league_players enable row level security;
-drop policy if exists "Commissioner manages league players" on public.league_players;
-create policy "Commissioner manages league players" on public.league_players
-  for all to authenticated using (public.is_commissioner())
-  with check (public.is_commissioner());
+do $
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'league_players'
+      and policyname = 'Commissioner manages league players'
+  ) then
+    create policy "Commissioner manages league players" on public.league_players
+      for all to authenticated using (public.is_commissioner())
+      with check (public.is_commissioner());
+  end if;
+end;
+$;
 insert into public.league_players (display_name)
 values ('Kira'),
        ('Jay'),
