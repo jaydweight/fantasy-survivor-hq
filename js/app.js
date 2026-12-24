@@ -70,7 +70,7 @@
     count.textContent=(data?.length||0)+" PLAYERS";
     if(!data?.length){list.innerHTML='<p class="admin-muted">No players yet. Add the returning Season 51 roster to get started.</p>';return;}
     list.innerHTML=data.map(()=>'<div class="player-list-row"><span class="player-avatar"></span><strong></strong><span class="player-status"></span></div>').join("");
-    [...list.children].forEach((row,i)=>{const p=data[i];row.querySelector(".player-avatar").textContent=p.display_name.slice(0,1).toUpperCase();row.querySelector("strong").textContent=p.display_name;const status=p.profile_id?"registered":p.invite_status;row.querySelector(".player-status").textContent=status;row.querySelector(".player-status").className="player-status status-"+status;});
+    [...list.children].forEach((row,i)=>{const p=data[i];row.querySelector(".player-avatar").textContent=p.display_name.slice(0,1).toUpperCase();row.querySelector("strong").textContent=p.display_name;const status=p.invite_status;row.querySelector(".player-status").textContent=status;row.querySelector(".player-status").className="player-status status-"+status;});
   }
   document.getElementById("playerForm")?.addEventListener("submit",async e=>{
     e.preventDefault();const message=document.getElementById("playerMessage"),button=e.currentTarget.querySelector("button[type=submit]");
@@ -115,9 +115,41 @@
     addNew.value="__new__";addNew.textContent="＋ Add a new player";
     invitePlayerSelect.appendChild(addNew);
   }
-  document.getElementById("inviteForm")?.addEventListener("submit",event=>{
+  const inviteForm=document.getElementById("inviteForm");
+  const inviteButton=document.getElementById("sendInviteButton");
+  const inviteMessage=document.getElementById("inviteMessage");
+  if(inviteButton){
+    inviteButton.disabled=false;
+    inviteButton.innerHTML='SEND INVITATION <i class="bi bi-envelope ms-2"></i>';
+  }
+  inviteForm?.addEventListener("submit",async event=>{
     event.preventDefault();
-    document.getElementById("inviteMessage").textContent="The secure invitation service is not connected yet. No invitation has been sent.";
+    const selected=invitePlayerSelect.value;
+    const email=document.getElementById("inviteEmail").value.trim();
+    if(!selected){inviteMessage.textContent="Choose a roster player first.";return;}
+    const payload={email};
+    if(selected==="__new__"){
+      payload.newPlayerName=newInviteName.value.trim();
+      if(!payload.newPlayerName){inviteMessage.textContent="Enter the new player's name.";return;}
+    }else{
+      payload.playerId=selected;
+    }
+    inviteButton.disabled=true;
+    inviteMessage.textContent="Sending invitation…";
+    try{
+      const {data,error}=await db.functions.invoke("invite-player",{body:payload});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      inviteMessage.textContent=data?.message||"Invitation sent.";
+      inviteForm.reset();
+      newInviteNameWrap.hidden=true;
+      newInviteName.required=false;
+      await Promise.all([loadPlayers(),loadInvitePlayers()]);
+    }catch(err){
+      inviteMessage.textContent=err.message||"Unable to send invitation. Please try again.";
+    }finally{
+      inviteButton.disabled=false;
+    }
   });
 
   document.getElementById("seasonForm")?.addEventListener("submit",async e=>{
