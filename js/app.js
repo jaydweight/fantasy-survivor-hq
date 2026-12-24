@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -62,6 +62,57 @@
     list.innerHTML=data.map(s=>'<div class="season-list-row"><div><strong></strong><small></small></div><span class="season-status-badge"></span></div>').join("");
     [...list.children].forEach((row,i)=>{const s=data[i];row.querySelector("strong").textContent=s.title;row.querySelector("small").textContent="Season "+s.season_number;row.querySelector(".season-status-badge").textContent=s.status.replace("_"," ");});
   }
+  let availableSeasons=[];
+  const contestantSeason=document.getElementById("contestantSeason");
+  const contestantList=document.getElementById("contestantList");
+  const contestantCount=document.getElementById("contestantCount");
+  async function loadContestantSeasons(){
+    if(!contestantSeason)return;
+    const {data,error}=await db.from("seasons").select("id, season_number, title").order("season_number",{ascending:false});
+    if(error){contestantSeason.innerHTML='<option value="">Unable to load seasons</option>';return;}
+    availableSeasons=data||[];
+    contestantSeason.innerHTML=availableSeasons.map(s=>'<option value="'+s.id+'"></option>').join("");
+    [...contestantSeason.options].forEach((option,i)=>{option.textContent=availableSeasons[i].title;});
+    const season52=availableSeasons.find(s=>Number(s.season_number)===52);
+    if(season52)contestantSeason.value=season52.id;
+    await loadContestants();
+  }
+  async function loadContestants(){
+    if(!contestantSeason||!contestantList)return;
+    const seasonId=contestantSeason.value;
+    if(!seasonId){contestantCount.textContent="0 CONTESTANTS";contestantList.innerHTML='<p class="admin-muted">Create a season first.</p>';return;}
+    contestantList.innerHTML='<p class="admin-muted">Loading contestants…</p>';
+    const {data,error}=await db.from("contestants").select("id, full_name, tribe, status").eq("season_id",seasonId).order("full_name");
+    if(error){contestantList.innerHTML='<p class="admin-error"></p>';contestantList.querySelector("p").textContent=error.message;return;}
+    contestantCount.textContent=(data?.length||0)+" CONTESTANTS";
+    if(!data?.length){contestantList.innerHTML='<p class="admin-muted">No contestants entered for this season yet. Add the cast when it is announced.</p>';return;}
+    contestantList.innerHTML=data.map(()=>'<div class="contestant-row"><div class="contestant-main"><strong></strong><small></small></div><select aria-label="Contestant status"><option value="active">Active</option><option value="eliminated">Eliminated</option><option value="winner">Winner</option></select></div>').join("");
+    [...contestantList.children].forEach((row,i)=>{
+      const contestant=data[i];
+      row.querySelector("strong").textContent=contestant.full_name;
+      row.querySelector("small").textContent=contestant.tribe||"Tribe not assigned";
+      const statusSelect=row.querySelector("select");statusSelect.value=contestant.status;
+      statusSelect.addEventListener("change",async()=>{
+        statusSelect.disabled=true;
+        const {error:updateError}=await db.from("contestants").update({status:statusSelect.value}).eq("id",contestant.id);
+        if(updateError){document.getElementById("contestantMessage").textContent=updateError.message;statusSelect.value=contestant.status;}
+        else{contestant.status=statusSelect.value;document.getElementById("contestantMessage").textContent=contestant.full_name+" updated.";}
+        statusSelect.disabled=false;
+      });
+    });
+  }
+  contestantSeason?.addEventListener("change",loadContestants);
+  document.getElementById("contestantForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const message=document.getElementById("contestantMessage"),button=event.currentTarget.querySelector("button[type=submit]");
+    const season_id=contestantSeason.value,full_name=document.getElementById("contestantName").value.trim(),tribe=document.getElementById("contestantTribe").value.trim()||null;
+    if(!season_id||!full_name)return;
+    button.disabled=true;message.textContent="Adding contestant…";
+    const {error}=await db.from("contestants").insert({season_id,full_name,tribe});
+    if(error){message.textContent=error.code==="23505"?"That contestant is already entered for this season.":error.message;}
+    else{message.textContent=full_name+" added.";document.getElementById("contestantName").value="";document.getElementById("contestantTribe").value="";await loadContestants();}
+    button.disabled=false;
+  });
   async function loadPlayers(){
     const list=document.getElementById("playerList"),count=document.getElementById("playerCount");
     list.innerHTML='<p class="admin-muted">Loading players…</p>';
