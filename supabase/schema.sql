@@ -158,9 +158,20 @@ begin
 end;
 $$;
 
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'on_auth_user_created'
+      and tgrelid = 'auth.users'::regclass
+  ) then
+    create trigger on_auth_user_created
+      after insert on auth.users
+      for each row execute procedure public.handle_new_user();
+  end if;
+end;
+$$;
+
 -- Security-definer helper avoids recursive RLS checks on profiles.
 create or replace function public.is_commissioner()
 returns boolean
@@ -308,11 +319,11 @@ create or replace function public.prevent_ledger_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   raise exception 'Scoring history is append-only. Add a correction entry instead.';
 end;
-$;
+$$;
 
 create trigger score_entries_append_only
   before update or delete on public.score_entries
