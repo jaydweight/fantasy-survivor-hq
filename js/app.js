@@ -1,20 +1,55 @@
 (() => {
-  const sidebar = document.getElementById("sidebar");
-  const scrim = document.getElementById("sidebarScrim");
-  const toggle = document.getElementById("menuToggle");
-
-  const closeMenu = () => {
-    sidebar?.classList.remove("open");
-    scrim?.classList.remove("show");
-  };
-
-  toggle?.addEventListener("click", () => {
-    sidebar?.classList.toggle("open");
-    scrim?.classList.toggle("show");
+  const sidebar=document.getElementById("sidebar"),scrim=document.getElementById("sidebarScrim"),toggle=document.getElementById("menuToggle");
+  const closeMenu=()=>{sidebar?.classList.remove("open");scrim?.classList.remove("show");};
+  toggle?.addEventListener("click",()=>{sidebar?.classList.toggle("open");scrim?.classList.toggle("show");});
+  scrim?.addEventListener("click",closeMenu);
+  sidebar?.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",closeMenu));
+  const URL="https://hxfedasucrixqdjpjuyn.supabase.co",KEY="sb_publishable_Hr0Y6pCxNBxN7oVzLxsymA_GjqYB1zR";
+  const signBtn=document.querySelector(".sign-in-button"),profile=document.querySelector(".profile-row"),commissioner=document.querySelector(".commissioner-card");
+  if(!window.supabase?.createClient){console.error("Supabase library did not load.");return;}
+  const db=window.supabase.createClient(URL,KEY);
+  const overlay=document.createElement("div");overlay.className="auth-overlay";overlay.innerHTML=`
+    <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="auth-close" type="button" aria-label="Close sign in">&times;</button>
+      <div class="kicker">FANTASY SURVIVOR HQ</div><h2 id="authTitle">Welcome back.</h2>
+      <p class="auth-intro">Sign in to access your league and team.</p>
+      <form id="authForm"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="username" required>
+      <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+      <button class="gold-button auth-submit" type="submit">SIGN IN <i class="bi bi-arrow-right ms-2"></i></button></form>
+      <p class="auth-message" role="status"></p><button class="auth-reset" type="button">Forgot your password?</button>
+    </section>`;
+  document.body.appendChild(overlay);
+  const form=overlay.querySelector("form"),msg=overlay.querySelector(".auth-message"),pass=overlay.querySelector("#authPassword"),submit=overlay.querySelector(".auth-submit"),reset=overlay.querySelector(".auth-reset");
+  let settingPassword=false;
+  const open=()=>{msg.textContent="";overlay.classList.add("show");},close=()=>overlay.classList.remove("show");
+  signBtn?.addEventListener("click",open);overlay.querySelector(".auth-close").addEventListener("click",close);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+  function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
+  async function refreshAccount(){
+    const {data:{session}}=await db.auth.getSession();
+    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;return;}
+    const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
+    if(error)console.error("Profile lookup:",error);
+    const name=p?.display_name||session.user.email,role=p?.role||"player";
+    profile.innerHTML='<div class="avatar"></div><div><strong></strong><small></small></div><button class="profile-signout" type="button">SIGN OUT</button>';
+    profile.querySelector(".avatar").textContent=name.slice(0,1).toUpperCase();profile.querySelector("strong").textContent=name;
+    profile.querySelector("small").textContent=role==="commissioner"?"Commissioner":"League member";
+    commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";
+    profile.querySelector(".profile-signout").addEventListener("click",async()=>{await db.auth.signOut();await refreshAccount();});
+  }
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();msg.textContent="";submit.disabled=true;
+    try{
+      if(settingPassword){const {error}=await db.auth.updateUser({password:pass.value});if(error)throw error;settingPassword=false;reset.hidden=false;msg.textContent="Password saved. You're signed in.";await refreshAccount();setTimeout(close,900);}
+      else{const {error}=await db.auth.signInWithPassword({email:overlay.querySelector("#authEmail").value.trim(),password:pass.value});if(error)throw error;msg.textContent="Signed in successfully.";await refreshAccount();setTimeout(close,700);}
+    }catch(err){msg.textContent=err.message||"Unable to complete sign-in.";}finally{submit.disabled=false;}
   });
-
-  scrim?.addEventListener("click", closeMenu);
-  sidebar?.querySelectorAll(".nav-link").forEach((link) => {
-    link.addEventListener("click", closeMenu);
+  reset.addEventListener("click",async()=>{
+    const email=overlay.querySelector("#authEmail").value.trim();if(!email){msg.textContent="Enter your email address first.";return;}
+    const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
+  db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setupPassword();refreshAccount();});
+  refreshAccount();
+  if(location.hash.includes("type=invite")||location.hash.includes("type=recovery"))setupPassword();
 })();
