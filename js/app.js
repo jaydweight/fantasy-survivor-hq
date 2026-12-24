@@ -146,7 +146,17 @@
       newInviteName.required=false;
       await Promise.all([loadPlayers(),loadInvitePlayers()]);
     }catch(err){
-      inviteMessage.textContent=err.message||"Unable to send invitation. Please try again.";
+      let detail=err.message||"Unable to send invitation. Please try again.";
+      try{
+        const response=err.context;
+        if(response){
+          const body=await response.clone().json().catch(()=>null);
+          if(body?.error)detail=body.error;
+          else if(body?.message)detail=body.message;
+          else if(response.status)detail+=" (HTTP "+response.status+")";
+        }
+      }catch(_){}
+      inviteMessage.textContent=detail;
     }finally{
       inviteButton.disabled=false;
     }
