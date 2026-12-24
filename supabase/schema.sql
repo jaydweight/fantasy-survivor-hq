@@ -342,3 +342,36 @@ create index if not exists idx_score_entries_team on public.score_entries(team_i
 create index if not exists idx_score_entries_episode on public.score_entries(episode_id);
 create index if not exists idx_bonus_answers_question on public.bonus_answers(question_id);
 create index if not exists idx_bonus_awards_player on public.bonus_awards(player_id, created_at);
+
+
+-- Commissioner-managed league roster, independent of authentication accounts.
+-- Email addresses are intentionally not stored here; invitations are sent in Supabase Auth.
+create table if not exists public.league_players (
+  id uuid primary key default gen_random_uuid(),
+  display_name text not null,
+  profile_id uuid unique references public.profiles(id) on delete set null,
+  invite_status text not null default 'pending' check (invite_status in ('pending', 'invited', 'registered')),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists idx_league_players_name on public.league_players (lower(display_name));
+grant select, insert, update, delete on public.league_players to authenticated;
+alter table public.league_players enable row level security;
+drop policy if exists "Commissioner manages league players" on public.league_players;
+create policy "Commissioner manages league players" on public.league_players
+  for all to authenticated using (public.is_commissioner())
+  with check (public.is_commissioner());
+insert into public.league_players (display_name)
+values ('Kira'),
+       ('Jay'),
+       ('Kennedy'),
+       ('Camden'),
+       ('Hunter'),
+       ('Cayli'),
+       ('Crew'),
+       ('Jacinda'),
+       ('Eric'),
+       ('Savannah'),
+       ('Corene'),
+       ('Brielle'),
+       ('Evan')
+on conflict (lower(display_name)) do nothing;
