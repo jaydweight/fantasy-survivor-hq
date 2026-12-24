@@ -487,7 +487,7 @@
       scoreEntryList.appendChild(row);
     });
   }
-  scoreSeason?.addEventListener("change",async()=>{await Promise.all([loadScoringEpisodes(),loadScoringContestants(),loadScoreEntries()]);});
+  scoreSeason?.addEventListener("change",async()=>{eventSeason.value=scoreSeason.value;await Promise.all([loadScoringEpisodes(),loadScoringContestants(),loadScoringEvents(),loadScoreEntries()]);});
   scoreContestant?.addEventListener("change",loadScoringTeamPreview);
   scoreEvent?.addEventListener("change",updateScoreDefault);
   eventSeason?.addEventListener("change",loadScoringEvents);
