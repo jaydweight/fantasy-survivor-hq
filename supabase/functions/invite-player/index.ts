@@ -19,23 +19,31 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return response({ error: "The invitation service is missing server configuration." }, 500);
+  let publishableKey = "";
+  let secretKey = "";
+  try {
+    const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    publishableKey = publishableKeys.default || "";
+    secretKey = secretKeys.default || "";
+  } catch {
+    return response({ error: "The invitation service could not read its Supabase API keys." }, 500);
+  }
+  if (!supabaseUrl || !publishableKey || !secretKey) {
+    return response({ error: "The invitation service is missing its Supabase URL, publishable key, or secret key." }, 500);
   }
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return response({ error: "Please sign in first." }, 401);
 
-  const callerClient = createClient(supabaseUrl, anonKey, {
+  const callerClient = createClient(supabaseUrl, publishableKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: userData, error: userError } = await callerClient.auth.getUser();
   if (userError || !userData.user) return response({ error: "Your sign-in session is invalid. Please sign in again." }, 401);
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: profile, error: profileError } = await admin
