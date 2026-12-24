@@ -41,7 +41,15 @@ Deno.serve(async (req: Request) => {
   const { data: profile, error: profileError } = await admin
     .from("profiles").select("role").eq("id", userData.user.id).single();
   if (profileError || profile?.role !== "commissioner") {
-    return response({ error: "Only the league commissioner can invite players." }, 403);
+    // Temporary diagnostic detail to identify why the commissioner lookup failed.
+    return response({
+      error: "Only the league commissioner can invite players.",
+      diagnostic: {
+        profileLookupError: profileError ? profileError.message : null,
+        profileLookupCode: profileError ? profileError.code : null,
+        returnedRole: profile?.role ?? null,
+      },
+    }, 403);
   }
 
   let payload: { playerId?: string; newPlayerName?: string; email?: string };
