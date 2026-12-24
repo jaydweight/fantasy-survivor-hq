@@ -81,6 +81,23 @@
               <div id="seasonList" class="season-list"><p class="admin-muted">Loading seasons…</p></div>
             </article>
           </div>
+          <div class="admin-grid player-admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 02 · THE TRIBE</div><h3>Player management</h3>
+              <p class="admin-copy">Build your permanent league roster. Account invitations and registration can be tracked separately.</p>
+              <form id="playerForm" class="season-form">
+                <label for="playerName">Player name</label><input id="playerName" type="text" maxlength="80" placeholder="Enter a league member's name" required>
+                <button class="gold-button admin-submit" type="submit">ADD PLAYER <i class="bi bi-person-plus ms-2"></i></button>
+                <p class="admin-message" id="playerMessage" role="status"></p>
+              </form>
+              <button class="admin-secondary" id="seedPlayersButton" type="button">ADD THE 13 SEASON 51 PLAYERS</button>
+              <p class="admin-muted">This adds the returning Season 51 roster without creating duplicate names.</p>
+            </article>
+            <article class="content-card admin-card player-roster-card">
+              <div class="section-title-row"><div><div class="kicker">YOUR LEAGUE MEMBERS</div><h3>Player roster</h3></div><span class="archive-tag" id="playerCount">0 PLAYERS</span></div>
+              <div id="playerList" class="player-list"><p class="admin-muted">Loading players…</p></div>
+            </article>
+          </div>
         </section>
 
         <section class="welcome-row">
