@@ -37,7 +37,7 @@
         <a class="nav-link" href="#season-history"><i class="bi bi-hourglass-split"></i> Season History</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="commissioner-card">
+        <button class="commissioner-card" id="commissionerToolsButton" type="button">
           <span class="commissioner-icon"><i class="bi bi-shield-lock"></i></span>
           <div><strong>Commissioner tools</strong><small>Scoring & league setup</small></div>
           <i class="bi bi-chevron-right ms-auto"></i>
@@ -60,7 +60,28 @@
         </div>
       </header>
 
-      <div class="content-wrap">
+      <div class="content-wrap">\n        <section class="commissioner-workspace" id="commissionerWorkspace" hidden>
+          <div class="section-title-row admin-heading"><div><div class="kicker">LEAGUE CONTROL ROOM</div><h2>Commissioner tools</h2><p>Set up seasons and prepare the league for game day.</p></div><button class="admin-back" id="backToOverview" type="button"><i class="bi bi-arrow-left me-2"></i> BACK TO OVERVIEW</button></div>
+          <div class="admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 01 · FOUNDATION</div><h3>Season management</h3>
+              <p class="admin-copy">Create and manage seasons. Your player accounts will carry forward from one season to the next.</p>
+              <form id="seasonForm" class="season-form">
+                <label for="seasonNumber">Season number</label><input id="seasonNumber" type="number" min="1" max="999" placeholder="52" required>
+                <label for="seasonTitle">Season name</label><input id="seasonTitle" type="text" maxlength="80" placeholder="Survivor 52" required>
+                <label for="seasonStatus">Season status</label><select id="seasonStatus"><option value="setup">Setup / Pre-season</option><option value="active">Active</option><option value="completed">Completed</option><option value="archived">Archived</option></select>
+                <button class="gold-button admin-submit" type="submit">CREATE SEASON <i class="bi bi-plus-lg ms-2"></i></button>
+                <p class="admin-message" id="seasonMessage" role="status"></p>
+              </form>
+            </article>
+            <article class="content-card admin-card">
+              <div class="kicker">YOUR LEAGUE HISTORY</div><h3>Seasons</h3>
+              <p class="admin-copy">All seasons stored in your league database.</p>
+              <div id="seasonList" class="season-list"><p class="admin-muted">Loading seasons…</p></div>
+            </article>
+          </div>
+        </section>
+
         <section class="welcome-row">
           <div>
             <div class="kicker"><span class="kicker-line"></span> THE ISLAND IS CALLING</div>
