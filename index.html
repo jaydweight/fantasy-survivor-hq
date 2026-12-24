@@ -187,6 +187,53 @@
               <div id="episodeList" class="episode-list"><p class="admin-muted">Choose a season to view episodes.</p></div>
             </article>
           </div>
+          <div class="admin-grid scoring-admin-grid">
+            <article class="content-card admin-card">
+              <div class="kicker">STEP 07 · THE SCOREBOARD</div><h3>Scoring management</h3>
+              <p class="admin-copy">Record a contestant's performance. Every fantasy team with that contestant on its roster will receive the points.</p>
+              <form id="scoreForm" class="season-form">
+                <label for="scoreSeason">Season</label><select id="scoreSeason" required><option value="">Loading seasons…</option></select>
+                <label for="scoreEpisode">Episode</label><select id="scoreEpisode" required><option value="">Choose an episode…</option></select>
+                <label for="scoreContestant">Contestant</label><select id="scoreContestant" required><option value="">Choose a contestant…</option></select>
+                <label for="scoreEvent">Scoring event</label><select id="scoreEvent" required><option value="">Choose an event…</option></select>
+                <label for="scorePoints">Points to award</label><input id="scorePoints" type="number" step="1" required>
+                <label for="scoreExplanation">Explanation (optional)</label><input id="scoreExplanation" type="text" maxlength="240" placeholder="Brief note for the score history">
+                <div id="scorePreview" class="score-preview"><p class="admin-muted">Choose a contestant to preview which teams will score.</p></div>
+                <button class="gold-button admin-submit" id="awardPointsButton" type="submit">AWARD POINTS <i class="bi bi-plus-circle ms-2"></i></button>
+                <p class="admin-message" id="scoreMessage" role="status"></p>
+              </form>
+            </article>
+            <article class="content-card admin-card">
+              <div class="kicker">SCORING RULEBOOK</div><h3>Scoring events</h3>
+              <p class="admin-copy">Load the league's regular scoring rules, then adjust or add events as needed. Prediction bonuses are managed separately.</p>
+              <button class="admin-secondary" id="seedScoringEventsButton" type="button">LOAD STANDARD SCORING RULES</button>
+              <form id="scoringEventForm" class="season-form">
+                <label for="eventSeason">Season</label><select id="eventSeason" required><option value="">Loading seasons…</option></select>
+                <label for="eventName">Event name</label><input id="eventName" type="text" maxlength="100" placeholder="Example: Challenge win" required>
+                <label for="eventCode">Event code</label><input id="eventCode" type="text" maxlength="60" placeholder="challenge_win" required>
+                <label for="eventPoints">Default points</label><input id="eventPoints" type="number" step="1" required>
+                <button class="gold-button admin-submit" type="submit">ADD SCORING EVENT <i class="bi bi-plus-lg ms-2"></i></button>
+                <p class="admin-message" id="eventMessage" role="status"></p>
+              </form>
+              <div id="scoringEventList" class="scoring-event-list"><p class="admin-muted">Choose a season to load its scoring rules.</p></div>
+            </article>
+          </div>
+          <div class="admin-grid score-ledger-grid">
+            <article class="content-card admin-card">
+              <div class="section-title-row"><div><div class="kicker">APPEND-ONLY HISTORY</div><h3>Recent score entries</h3></div><span class="archive-tag" id="scoreEntryCount">0 ENTRIES</span></div>
+              <p class="admin-copy">Every award is recorded in the score ledger. Existing entries are never overwritten or deleted.</p>
+              <div id="scoreEntryList" class="score-entry-list"><p class="admin-muted">Choose a season to view its score history.</p></div>
+            </article>
+            <article class="content-card admin-card">
+              <div class="kicker">BEFORE YOU AWARD</div><h3>How scoring works</h3>
+              <ul class="invite-steps">
+                <li><span>01</span><div><strong>Choose the episode and contestant</strong><small>Scoring is attached to the correct episode and player.</small></div></li>
+                <li><span>02</span><div><strong>Review the receiving teams</strong><small>The preview lists every team whose roster includes that contestant.</small></div></li>
+                <li><span>03</span><div><strong>Confirm the award</strong><small>A separate ledger entry is created for each receiving team.</small></div></li>
+              </ul>
+              <p class="admin-muted">Avoid submitting the same event twice. The ledger preserves every award, including any future correction entries.</p>
+            </article>
+          </div>
 
         </section>
 
