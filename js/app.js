@@ -151,7 +151,7 @@
         const response=err.context;
         if(response){
           const body=await response.clone().json().catch(()=>null);
-          if(body?.error)detail=body.error;
+          if(body?.error)detail=body.error+(body?.diagnostic?" | Diagnostic: "+JSON.stringify(body.diagnostic):"");
           else if(body?.message)detail=body.message;
           else if(response.status)detail+=" (HTTP "+response.status+")";
         }
