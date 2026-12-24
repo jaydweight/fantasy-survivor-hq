@@ -138,6 +138,14 @@
     if(playerError){teamPlayer.innerHTML='<option value="">Unable to load players</option>';teamMessage.textContent=playerError.message;return;}
     teamPlayer.innerHTML='<option value="">Choose a registered player…</option>';
     (players||[]).forEach(p=>{const o=document.createElement("option");o.value=p.profile_id;o.textContent=p.display_name;teamPlayer.appendChild(o);});
+    // Let the signed-in commissioner manage a personal roster even without a league_players row.
+    const {data:{user}}=await db.auth.getUser();
+    if(user){
+      const {data:ownProfile}=await db.from("profiles").select("display_name, role").eq("id",user.id).maybeSingle();
+      if(ownProfile?.role==="commissioner" && ![...teamPlayer.options].some(o=>o.value===user.id)){
+        const o=document.createElement("option");o.value=user.id;o.textContent=ownProfile.display_name||"Commissioner";teamPlayer.appendChild(o);
+      }
+    }
     await loadTeamContestants();
   }
   async function loadTeamContestants(){
