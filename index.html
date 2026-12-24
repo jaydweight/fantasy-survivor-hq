@@ -98,6 +98,34 @@
               <div id="playerList" class="player-list"><p class="admin-muted">Loading players…</p></div>
             </article>
           </div>
+          <div class="admin-grid invite-admin-grid">
+            <article class="content-card admin-card invite-card">
+              <div class="kicker">STEP 03 · GROW THE TRIBE</div><h3>Invite a league member</h3>
+              <p class="admin-copy">Choose someone already on your roster, or add a new player as you prepare their invitation.</p>
+              <form id="inviteForm" class="season-form">
+                <label for="invitePlayer">Roster player</label>
+                <select id="invitePlayer" required><option value="">Loading roster…</option></select>
+                <div id="newInviteNameWrap" hidden>
+                  <label for="newInviteName">New player's name</label>
+                  <input id="newInviteName" type="text" maxlength="80" placeholder="Enter their name">
+                </div>
+                <label for="inviteEmail">Email address</label>
+                <input id="inviteEmail" type="email" autocomplete="off" placeholder="player@example.com" required>
+                <button class="gold-button admin-submit" id="sendInviteButton" type="submit" disabled>INVITATION SETUP IN PROGRESS <i class="bi bi-envelope ms-2"></i></button>
+                <p class="admin-message" id="inviteMessage" role="status">The form is ready for setup. Sending will be enabled after the secure invitation service is connected.</p>
+              </form>
+            </article>
+            <article class="content-card admin-card invite-info-card">
+              <div class="kicker">HOW PLAYER INVITATIONS WILL WORK</div><h3>One player. One account.</h3>
+              <ul class="invite-steps">
+                <li><span>01</span><div><strong>Choose the player</strong><small>Match an existing roster name or add a new member.</small></div></li>
+                <li><span>02</span><div><strong>Enter their email</strong><small>We'll send a private invitation to that address.</small></div></li>
+                <li><span>03</span><div><strong>They set a password</strong><small>Their account will automatically link to the selected roster entry.</small></div></li>
+              </ul>
+              <p class="admin-muted">Only the commissioner can send invitations and manage roster assignments.</p>
+            </article>
+          </div>
+
         </section>
 
         <section class="welcome-row">
