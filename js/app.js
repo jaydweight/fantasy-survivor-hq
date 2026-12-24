@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -112,6 +112,89 @@
     if(error){message.textContent=error.code==="23505"?"That contestant is already entered for this season.":error.message;}
     else{message.textContent=full_name+" added.";document.getElementById("contestantName").value="";document.getElementById("contestantTribe").value="";await loadContestants();}
     button.disabled=false;
+  });
+  const teamSeason=document.getElementById("teamSeason");
+  const teamPlayer=document.getElementById("teamPlayer");
+  const teamMessage=document.getElementById("teamMessage");
+  const teamSummary=document.getElementById("teamRosterSummary");
+  let teamContestants=[];
+  async function loadTeamSetup(){
+    if(!teamSeason||!teamPlayer)return;
+    const {data:seasons,error:seasonError}=await db.from("seasons").select("id, season_number, title").order("season_number",{ascending:false});
+    if(seasonError){teamSeason.innerHTML='<option value="">Unable to load seasons</option>';teamMessage.textContent=seasonError.message;return;}
+    teamSeason.innerHTML=(seasons||[]).map(s=>'<option value="'+s.id+'"></option>').join("");
+    [...teamSeason.options].forEach((option,i)=>option.textContent=seasons[i].title);
+    const season52=(seasons||[]).find(s=>Number(s.season_number)===52);
+    if(season52)teamSeason.value=season52.id;
+    const {data:players,error:playerError}=await db.from("league_players").select("id, display_name, profile_id").not("profile_id","is",null).order("display_name");
+    if(playerError){teamPlayer.innerHTML='<option value="">Unable to load players</option>';teamMessage.textContent=playerError.message;return;}
+    teamPlayer.innerHTML='<option value="">Choose a registered player…</option>';
+    (players||[]).forEach(p=>{const o=document.createElement("option");o.value=p.profile_id;o.textContent=p.display_name;teamPlayer.appendChild(o);});
+    await loadTeamContestants();
+  }
+  async function loadTeamContestants(){
+    if(!teamSeason)return;
+    const seasonId=teamSeason.value;
+    const {data,error}=await db.from("contestants").select("id, full_name, tribe, status").eq("season_id",seasonId).order("full_name");
+    if(error){teamMessage.textContent=error.message;teamContestants=[];}
+    else teamContestants=data||[];
+    for(let i=1;i<=5;i++){
+      const select=document.getElementById("teamSlot"+i),current=select.value;
+      select.innerHTML='<option value="">— Empty —</option>';
+      teamContestants.forEach(contestant=>{const o=document.createElement("option");o.value=contestant.id;o.textContent=contestant.full_name+(contestant.tribe?" · "+contestant.tribe:"");select.appendChild(o);});
+      if(teamContestants.some(c=>c.id===current))select.value=current;
+    }
+    if(teamPlayer.value)await loadTeamRoster();
+    else teamSummary.innerHTML='<p class="admin-muted">'+(teamContestants.length?"Choose a registered player to view their roster.":"No contestants have been added for this season yet.")+'</p>';
+  }
+  async function loadTeamRoster(){
+    const seasonId=teamSeason.value,playerId=teamPlayer.value;
+    if(!seasonId||!playerId){teamSummary.innerHTML='<p class="admin-muted">Choose a season and registered player.</p>';return;}
+    teamSummary.innerHTML='<p class="admin-muted">Loading team…</p>';
+    const {data:team,error:teamError}=await db.from("fantasy_teams").select("id, team_name").eq("season_id",seasonId).eq("player_id",playerId).maybeSingle();
+    if(teamError){teamSummary.textContent=teamError.message;return;}
+    const slots=team?await db.from("roster_slots").select("slot_number, contestant_id").eq("team_id",team.id):{data:[],error:null};
+    if(slots.error){teamSummary.textContent=slots.error.message;return;}
+    for(let i=1;i<=5;i++){
+      const found=(slots.data||[]).find(s=>s.slot_number===i);
+      document.getElementById("teamSlot"+i).value=found?.contestant_id||"";
+    }
+    const playerName=teamPlayer.options[teamPlayer.selectedIndex]?.textContent||"Player";
+    const chosen=(slots.data||[]).sort((a,b)=>a.slot_number-b.slot_number).map(s=>teamContestants.find(c=>c.id===s.contestant_id)?.full_name||"Contestant");
+    teamSummary.innerHTML='<div class="team-summary-name"></div><div class="team-summary-list"></div>';
+    teamSummary.querySelector(".team-summary-name").textContent=playerName+" · "+chosen.length+"/5 assigned";
+    const list=teamSummary.querySelector(".team-summary-list");
+    for(let i=1;i<=5;i++){
+      const id=document.getElementById("teamSlot"+i).value,contestant=teamContestants.find(c=>c.id===id);
+      const row=document.createElement("div");row.className="team-summary-row";
+      const number=document.createElement("span");number.textContent="0"+i;
+      const name=document.createElement("strong");name.textContent=contestant?.full_name||"Open roster spot";
+      row.append(number,name);list.appendChild(row);
+    }
+  }
+  teamSeason?.addEventListener("change",loadTeamContestants);
+  teamPlayer?.addEventListener("change",loadTeamRoster);
+  document.getElementById("teamForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=event.currentTarget.querySelector('button[type="submit"]'),season_id=teamSeason.value,player_id=teamPlayer.value;
+    const picks=Array.from({length:5},(_,i)=>document.getElementById("teamSlot"+(i+1)).value).filter(Boolean);
+    if(!season_id||!player_id){teamMessage.textContent="Choose a season and registered player.";return;}
+    if(new Set(picks).size!==picks.length){teamMessage.textContent="Each contestant can only occupy one roster spot.";return;}
+    button.disabled=true;teamMessage.textContent="Saving roster…";
+    try{
+      const {data:team,error:teamError}=await db.from("fantasy_teams").upsert({season_id,player_id},{onConflict:"season_id,player_id"}).select("id").single();
+      if(teamError)throw teamError;
+      for(let i=1;i<=5;i++){
+        const contestant_id=document.getElementById("teamSlot"+i).value;
+        let result;
+        if(contestant_id)result=await db.from("roster_slots").upsert({team_id:team.id,slot_number:i,contestant_id,replaced_at:null, replacement_approved_by:null},{onConflict:"team_id,slot_number"});
+        else result=await db.from("roster_slots").delete().eq("team_id",team.id).eq("slot_number",i);
+        if(result.error)throw result.error;
+      }
+      teamMessage.textContent="Roster saved. Only the commissioner can change these assignments.";
+      await loadTeamRoster();
+    }catch(error){teamMessage.textContent=error.message||"Unable to save this roster.";}
+    finally{button.disabled=false;}
   });
   async function loadPlayers(){
     const list=document.getElementById("playerList"),count=document.getElementById("playerCount");
