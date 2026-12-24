@@ -50,7 +50,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup(),loadEpisodeSetup()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -310,6 +310,61 @@
     }finally{
       inviteButton.disabled=false;
     }
+  });
+
+  const episodeSeason=document.getElementById("episodeSeason");
+  const episodeList=document.getElementById("episodeList");
+  const episodeCount=document.getElementById("episodeCount");
+  const episodeMessage=document.getElementById("episodeMessage");
+  async function loadEpisodeSetup(){
+    if(!episodeSeason)return;
+    const {data:seasons,error}=await db.from("seasons").select("id, season_number, title").order("season_number",{ascending:false});
+    if(error){episodeSeason.innerHTML='<option value="">Unable to load seasons</option>';episodeMessage.textContent=error.message;return;}
+    episodeSeason.innerHTML=(seasons||[]).map(s=>'<option value="'+s.id+'"></option>').join("");
+    [...episodeSeason.options].forEach((option,i)=>option.textContent=seasons[i].title);
+    const season52=(seasons||[]).find(s=>Number(s.season_number)===52);
+    if(season52)episodeSeason.value=season52.id;
+    await loadEpisodes();
+  }
+  async function loadEpisodes(){
+    if(!episodeSeason||!episodeList)return;
+    const seasonId=episodeSeason.value;
+    if(!seasonId){episodeCount.textContent="0 EPISODES";episodeList.innerHTML='<p class="admin-muted">Create a season first.</p>';return;}
+    episodeList.innerHTML='<p class="admin-muted">Loading episodes…</p>';
+    const {data,error}=await db.from("episodes").select("id, episode_number, title, aired_on, status").eq("season_id",seasonId).order("episode_number");
+    if(error){episodeList.innerHTML='<p class="admin-error"></p>';episodeList.querySelector("p").textContent=error.message;return;}
+    episodeCount.textContent=(data?.length||0)+" EPISODES";
+    if(!data?.length){episodeList.innerHTML='<p class="admin-muted">No episodes added yet. Add the season premiere to get started.</p>';return;}
+    episodeList.innerHTML=(data||[]).map(()=>'<div class="episode-row"><div class="episode-row-main"><strong></strong><small></small></div><div class="episode-row-fields"><input type="text" maxlength="120" aria-label="Episode title" placeholder="Episode title"><input type="date" aria-label="Air date"><select aria-label="Episode status"><option value="upcoming">Upcoming</option><option value="scoring">Ready for scoring</option><option value="finalized">Finalized</option></select><button type="button" class="episode-save">Save</button></div></div>').join("");
+    [...episodeList.children].forEach((row,i)=>{
+      const episode=data[i];
+      row.querySelector("strong").textContent="Episode "+episode.episode_number;
+      row.querySelector("small").textContent=episode.title||"Title not set";
+      const title=row.querySelector('input[type="text"]'),date=row.querySelector('input[type="date"]'),status=row.querySelector("select"),save=row.querySelector(".episode-save");
+      title.value=episode.title||"";date.value=episode.aired_on||"";status.value=episode.status;
+      save.addEventListener("click",async()=>{
+        save.disabled=true;episodeMessage.textContent="Saving Episode "+episode.episode_number+"…";
+        const {error:updateError}=await db.from("episodes").update({title:title.value.trim()||null,aired_on:date.value||null,status:status.value}).eq("id",episode.id);
+        if(updateError)episodeMessage.textContent=updateError.message;
+        else{episodeMessage.textContent="Episode "+episode.episode_number+" updated.";await loadEpisodes();}
+        save.disabled=false;
+      });
+    });
+  }
+  episodeSeason?.addEventListener("change",loadEpisodes);
+  document.getElementById("episodeForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    const season_id=episodeSeason.value,episode_number=Number(document.getElementById("episodeNumber").value);
+    const title=document.getElementById("episodeTitle").value.trim()||null;
+    const aired_on=document.getElementById("episodeDate").value||null;
+    const status=document.getElementById("episodeStatus").value;
+    if(!season_id||!episode_number)return;
+    button.disabled=true;episodeMessage.textContent="Adding episode…";
+    const {error}=await db.from("episodes").insert({season_id,episode_number,title,aired_on,status});
+    if(error)episodeMessage.textContent=error.code==="23505"?"That episode number already exists for this season.":error.message;
+    else{episodeMessage.textContent="Episode "+episode_number+" added.";event.currentTarget.reset();document.getElementById("episodeStatus").value="upcoming";await loadEpisodes();}
+    button.disabled=false;
   });
 
   document.getElementById("seasonForm")?.addEventListener("submit",async e=>{
