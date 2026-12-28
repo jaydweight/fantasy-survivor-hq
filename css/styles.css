@@ -38,3 +38,19 @@
 .score-reverse-button{margin-left:auto;padding:6px 9px;border:1px solid rgba(214,104,82,.45);border-radius:4px;background:transparent;color:#e18b78;font-size:8px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap}.score-reverse-button:hover{background:rgba(214,104,82,.12)}.score-reverse-button:disabled{opacity:.5;cursor:wait}.score-reversed-label{margin-left:auto;color:#9fbe92;font-size:8px;letter-spacing:.7px;font-weight:700}
 
 .leaderboard-team-wrap{min-width:0}.leaderboard-team-wrap .leaderboard-team{display:block}.leaderboard-player{display:block;margin-top:4px;color:var(--muted);font-size:8px;font-weight:400;letter-spacing:.2px}
+
+.leaderboard-entry{border:1px solid var(--line);border-radius:5px;background:#111b14;overflow:hidden}
+.leaderboard-entry .leaderboard-row{border:0;border-radius:0;cursor:pointer;list-style:none}
+.leaderboard-entry summary::-webkit-details-marker{display:none}
+.leaderboard-entry summary::after{content:"+";color:var(--muted);font-size:13px;grid-column:3;grid-row:1;justify-self:end;margin-right:76px}
+.leaderboard-entry[open] summary::after{content:"−"}
+.leaderboard-entry .leaderboard-points{padding-right:18px}
+.leaderboard-breakdown{padding:4px 14px 14px 52px;border-top:1px solid var(--line)}
+.leaderboard-breakdown-heading{padding:10px 0 6px;color:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}
+.leaderboard-contestant{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.leaderboard-contestant-total,.leaderboard-score-detail{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.leaderboard-contestant-total strong{font-size:10px;color:var(--cream)}
+.leaderboard-contestant-total span,.leaderboard-score-detail span:last-child{font-size:10px;color:var(--gold-bright);white-space:nowrap}
+.leaderboard-score-detail{padding:5px 0 0 10px;color:var(--muted);font-size:9px}
+.leaderboard-score-detail span:first-child{font-size:9px;line-height:1.5}
+.leaderboard-no-points{display:block;padding:5px 0 0 10px;color:var(--muted);font-size:9px}
