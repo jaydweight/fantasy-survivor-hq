@@ -27,7 +27,7 @@
   function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
   async function refreshAccount(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;return;}
+    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;await loadMyTeam();return;}
     const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
     if(error)console.error("Profile lookup:",error);
     const name=p?.display_name||session.user.email,role=p?.role||"player";
@@ -36,6 +36,7 @@
     profile.querySelector("small").textContent=role==="commissioner"?"Commissioner":"League member";
     commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";
     profile.querySelector(".profile-signout").addEventListener("click",async()=>{await db.auth.signOut();await refreshAccount();});
+    await loadMyTeam();
   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();msg.textContent="";submit.disabled=true;
