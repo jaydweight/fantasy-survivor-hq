@@ -74,24 +74,72 @@
     leaderboardList.innerHTML='<p class="admin-muted">Calculating team totals…</p>';
     const [teamResult,scoreResult]=await Promise.all([
       db.from("fantasy_teams").select("id,team_name,player_id").eq("season_id",seasonId),
-      db.from("score_entries").select("team_id,points").eq("season_id",seasonId)
+      db.from("score_entries").select("id,team_id,points,contestant_id,scoring_event_id,episode_id,explanation,created_at").eq("season_id",seasonId)
     ]);
     if(teamResult.error||scoreResult.error){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=(teamResult.error||scoreResult.error).message;return;}
-    const playerIds=[...new Set((teamResult.data||[]).map(t=>t.player_id).filter(Boolean))];
-    const {data:players,error:playerError}=playerIds.length
-      ?await db.from("profiles").select("id,display_name").in("id",playerIds)
-      :{data:[],error:null};
-    if(playerError){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=playerError.message;return;}
-    const playerNames=new Map((players||[]).map(p=>[p.id,p.display_name]));
-    const totals=new Map((teamResult.data||[]).map(t=>[t.id,{name:t.team_name||"Fantasy team",playerName:playerNames.get(t.player_id)||"",points:0}]));
-    (scoreResult.data||[]).forEach(entry=>{if(totals.has(entry.team_id))totals.get(entry.team_id).points+=Number(entry.points)||0;});
+    const teams=teamResult.data||[], entries=scoreResult.data||[];
+    const teamIds=teams.map(t=>t.id);
+    const [playersResult,rosterResult]=await Promise.all([
+      teams.length?db.from("profiles").select("id,display_name").in("id",[...new Set(teams.map(t=>t.player_id).filter(Boolean))]):Promise.resolve({data:[],error:null}),
+      teamIds.length?db.from("roster_slots").select("team_id,slot_number,contestant_id").in("team_id",teamIds):Promise.resolve({data:[],error:null})
+    ]);
+    if(playersResult.error||rosterResult.error){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=(playersResult.error||rosterResult.error).message;return;}
+    const contestantIds=[...new Set([...(rosterResult.data||[]).map(r=>r.contestant_id),...entries.map(e=>e.contestant_id)].filter(Boolean))];
+    const eventIds=[...new Set(entries.map(e=>e.scoring_event_id).filter(Boolean))],episodeIds=[...new Set(entries.map(e=>e.episode_id).filter(Boolean))];
+    const [contestantsResult,eventsResult,episodesResult]=await Promise.all([
+      contestantIds.length?db.from("contestants").select("id,full_name").in("id",contestantIds):Promise.resolve({data:[],error:null}),
+      eventIds.length?db.from("scoring_events").select("id,event_name").in("id",eventIds):Promise.resolve({data:[],error:null}),
+      episodeIds.length?db.from("episodes").select("id,episode_number,title").in("id",episodeIds):Promise.resolve({data:[],error:null})
+    ]);
+    const lookup=(rows,id)=>((rows||[]).find(x=>x.id===id)||{});
+    const playerNames=new Map((playersResult.data||[]).map(p=>[p.id,p.display_name]));
+    const totals=new Map(teams.map(t=>[t.id,{id:t.id,name:t.team_name||"Fantasy team",playerName:playerNames.get(t.player_id)||"",points:0,roster:(rosterResult.data||[]).filter(r=>r.team_id===t.id).sort((x,y)=>x.slot_number-y.slot_number),entries:entries.filter(e=>e.team_id===t.id)}]));
+    entries.forEach(entry=>{if(totals.has(entry.team_id))totals.get(entry.team_id).points+=Number(entry.points)||0;});
     const standings=[...totals.values()].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
     const seasonName=leaderboardSeason.options[leaderboardSeason.selectedIndex]?.textContent||"Season";
     leaderboardSeasonTag.textContent=seasonName.toUpperCase()+" STANDINGS";
     if(!standings.length){leaderboardList.innerHTML='<div class="empty-state"><span class="empty-icon"><i class="bi bi-trophy"></i></span><strong>No teams have been created yet.</strong><p>Once fantasy teams are assigned, they will appear here.</p></div>';return;}
-    leaderboardList.innerHTML=standings.map(()=>'<div class="leaderboard-row"><span class="leaderboard-rank"></span><div class="leaderboard-team-wrap"><strong class="leaderboard-team"></strong><small class="leaderboard-player"></small></div><span class="leaderboard-points"></span></div>').join("");
+    leaderboardList.innerHTML="";
     let prior=null,rank=0;
-    [...leaderboardList.children].forEach((row,i)=>{const team=standings[i];if(team.points!==prior)rank=i+1;prior=team.points;row.querySelector(".leaderboard-rank").textContent=String(rank).padStart(2,"0");row.querySelector(".leaderboard-team").textContent=team.name;const player=row.querySelector(".leaderboard-player");player.textContent=team.playerName;player.hidden=!team.playerName;row.querySelector(".leaderboard-points").textContent=team.points+" pts";});
+    standings.forEach((team,i)=>{
+      if(team.points!==prior)rank=i+1;prior=team.points;
+      const details=document.createElement("details");details.className="leaderboard-entry";
+      const summary=document.createElement("summary");summary.className="leaderboard-row";
+      summary.innerHTML='<span class="leaderboard-rank"></span><span class="leaderboard-team-wrap"><strong class="leaderboard-team"></strong><small class="leaderboard-player"></small></span><span class="leaderboard-points"></span>';
+      summary.querySelector(".leaderboard-rank").textContent=String(rank).padStart(2,"0");
+      summary.querySelector(".leaderboard-team").textContent=team.name;
+      const player=summary.querySelector(".leaderboard-player");player.textContent=team.playerName;player.hidden=!team.playerName;
+      summary.querySelector(".leaderboard-points").textContent=team.points+" pts";
+      details.appendChild(summary);
+      const breakdown=document.createElement("div");breakdown.className="leaderboard-breakdown";
+      const heading=document.createElement("div");heading.className="leaderboard-breakdown-heading";heading.textContent="POINTS BY CONTESTANT";breakdown.appendChild(heading);
+      if(!team.roster.length){const empty=document.createElement("p");empty.className="admin-muted";empty.textContent="No roster has been assigned.";breakdown.appendChild(empty);}
+      team.roster.forEach(slot=>{
+        const contestant=lookup(contestantsResult.data,slot.contestant_id),name=contestant.full_name||"Contestant";
+        const contestantEntries=team.entries.filter(e=>e.contestant_id===slot.contestant_id);
+        const subtotal=contestantEntries.reduce((sum,e)=>sum+(Number(e.points)||0),0);
+        const block=document.createElement("div");block.className="leaderboard-contestant";
+        const line=document.createElement("div");line.className="leaderboard-contestant-total";
+        const label=document.createElement("strong");label.textContent=name;
+        const points=document.createElement("span");points.textContent=(subtotal>0?"+":"")+subtotal+" pts";
+        line.append(label,points);block.appendChild(line);
+        if(contestantEntries.length){
+          contestantEntries.sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)).forEach(entry=>{
+            const item=document.createElement("div");item.className="leaderboard-score-detail";
+            const eventName=lookup(eventsResult.data,entry.scoring_event_id).event_name||"Scoring event";
+            const episode=lookup(episodesResult.data,entry.episode_id);
+            const episodeName=episode.id?("Episode "+episode.episode_number):"";
+            const description=document.createElement("span");description.textContent=eventName+(episodeName?" · "+episodeName:"")+(entry.explanation&&!entry.explanation.startsWith("REVERSAL_OF:")?" · "+entry.explanation:"");
+            const value=document.createElement("span");value.textContent=(Number(entry.points)>0?"+":"")+entry.points;
+            item.append(description,value);block.appendChild(item);
+          });
+        }else{const none=document.createElement("small");none.className="leaderboard-no-points";none.textContent="No points recorded yet";block.appendChild(none);}
+        breakdown.appendChild(block);
+      });
+      const unassigned=team.entries.filter(e=>!e.contestant_id);
+      if(unassigned.length){const note=document.createElement("small");note.className="leaderboard-no-points";note.textContent=unassigned.reduce((sum,e)=>sum+(Number(e.points)||0),0)+" pts from league-wide awards";breakdown.appendChild(note);}
+      details.appendChild(breakdown);leaderboardList.appendChild(details);
+    });
   }
   leaderboardSeason?.addEventListener("change",loadLeaderboard);
   async function loadSeasons(){
