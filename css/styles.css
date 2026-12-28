@@ -54,3 +54,18 @@
 .leaderboard-score-detail{padding:5px 0 0 10px;color:var(--muted);font-size:9px}
 .leaderboard-score-detail span:first-child{font-size:9px;line-height:1.5}
 .leaderboard-no-points{display:block;padding:5px 0 0 10px;color:var(--muted);font-size:9px}
+
+
+/* My Team */
+.my-team-section{margin:18px 0 8px;min-height:unset}
+.my-team-total{display:flex;justify-content:space-between;align-items:center;margin:18px 0 12px;padding:14px 16px;background:#111b14;border:1px solid var(--line);border-radius:6px}
+.my-team-total span{font-size:8px;letter-spacing:1px;color:var(--muted);font-weight:700}
+.my-team-total strong{font:500 25px var(--font-display);color:var(--gold-bright)}
+.my-team-roster{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.my-team-player{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;background:#111b14;border:1px solid var(--line);border-radius:6px}
+.my-team-player-info{min-width:0}
+.my-team-player-info strong,.my-team-player-info small{display:block}
+.my-team-player-info strong{font-size:11px;color:var(--cream)}
+.my-team-player-info small{font-size:9px;color:var(--muted);margin-top:4px;text-transform:capitalize}
+.my-team-player-points{font:500 15px var(--font-display);color:var(--gold-bright);white-space:nowrap}
+@media(max-width:600px){.my-team-roster{grid-template-columns:1fr}}
