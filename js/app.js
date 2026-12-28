@@ -54,6 +54,40 @@
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
+  const leaderboardSeason=document.getElementById("leaderboardSeason");
+  const leaderboardList=document.getElementById("leaderboardList");
+  const leaderboardSeasonTag=document.getElementById("leaderboardSeasonTag");
+  async function loadLeaderboardSeasons(){
+    if(!leaderboardSeason)return;
+    const {data,error}=await db.from("seasons").select("id,season_number,title").order("season_number",{ascending:false});
+    if(error){leaderboardSeason.innerHTML='<option value="">Unable to load seasons</option>';leaderboardList.textContent=error.message;return;}
+    leaderboardSeason.innerHTML=(data||[]).map(s=>'<option value="'+s.id+'"></option>').join("");
+    [...leaderboardSeason.options].forEach((o,i)=>o.textContent=data[i].title||("Season "+data[i].season_number));
+    const preferred=(data||[]).find(s=>Number(s.season_number)===52)||(data||[]).find(s=>s.status==="active")||(data||[])[0];
+    if(preferred)leaderboardSeason.value=preferred.id;
+    await loadLeaderboard();
+  }
+  async function loadLeaderboard(){
+    if(!leaderboardSeason||!leaderboardList)return;
+    const seasonId=leaderboardSeason.value;
+    if(!seasonId){leaderboardList.innerHTML='<p class="admin-muted">No seasons are available yet.</p>';return;}
+    leaderboardList.innerHTML='<p class="admin-muted">Calculating team totals…</p>';
+    const [teamResult,scoreResult]=await Promise.all([
+      db.from("fantasy_teams").select("id,team_name,player_id").eq("season_id",seasonId),
+      db.from("score_entries").select("team_id,points").eq("season_id",seasonId)
+    ]);
+    if(teamResult.error||scoreResult.error){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=(teamResult.error||scoreResult.error).message;return;}
+    const totals=new Map((teamResult.data||[]).map(t=>[t.id,{name:t.team_name||"Fantasy team",points:0}]));
+    (scoreResult.data||[]).forEach(entry=>{if(totals.has(entry.team_id))totals.get(entry.team_id).points+=Number(entry.points)||0;});
+    const standings=[...totals.values()].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
+    const seasonName=leaderboardSeason.options[leaderboardSeason.selectedIndex]?.textContent||"Season";
+    leaderboardSeasonTag.textContent=seasonName.toUpperCase()+" STANDINGS";
+    if(!standings.length){leaderboardList.innerHTML='<div class="empty-state"><span class="empty-icon"><i class="bi bi-trophy"></i></span><strong>No teams have been created yet.</strong><p>Once fantasy teams are assigned, they will appear here.</p></div>';return;}
+    leaderboardList.innerHTML=standings.map(()=>'<div class="leaderboard-row"><span class="leaderboard-rank"></span><strong class="leaderboard-team"></strong><span class="leaderboard-points"></span></div>').join("");
+    let prior=null,rank=0;
+    [...leaderboardList.children].forEach((row,i)=>{const team=standings[i];if(team.points!==prior)rank=i+1;prior=team.points;row.querySelector(".leaderboard-rank").textContent=String(rank).padStart(2,"0");row.querySelector(".leaderboard-team").textContent=team.name;row.querySelector(".leaderboard-points").textContent=team.points+" pts";});
+  }
+  leaderboardSeason?.addEventListener("change",loadLeaderboard);
   async function loadSeasons(){
     const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
     const {data,error}=await db.from("seasons").select("id, season_number, title, status, created_at").order("season_number",{ascending:false});
@@ -540,8 +574,9 @@
     if(error){message.textContent=error.message;}else{message.textContent=title+" created successfully.";e.currentTarget.reset();await loadSeasons();}
     button.disabled=false;
   });
-  db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setupPassword();refreshAccount();});
+  db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setupPassword();refreshAccount();loadLeaderboardSeasons();});
 
   refreshAccount();
+  loadLeaderboardSeasons();
   if(location.hash.includes("type=invite")||location.hash.includes("type=recovery"))setupPassword();
 })();
