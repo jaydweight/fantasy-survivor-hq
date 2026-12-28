@@ -486,14 +486,20 @@
     scoringTeams=[];
     if(!contestantId||!seasonId){scorePreview.innerHTML='<p class="admin-muted">Choose a contestant to preview which teams will score.</p>';return;}
     scorePreview.innerHTML='<p class="admin-muted">Checking team rosters…</p>';
-    const {data,error}=await db.from("roster_slots").select("team_id, fantasy_teams!inner(id,season_id,team_name)").eq("contestant_id",contestantId).eq("fantasy_teams.season_id",seasonId);
+    const {data,error}=await db.from("roster_slots").select("team_id, fantasy_teams!inner(id,season_id,team_name,player_id)").eq("contestant_id",contestantId).eq("fantasy_teams.season_id",seasonId);
     if(error){scorePreview.textContent="Unable to preview teams: "+error.message;return;}
     scoringTeams=(data||[]).map(r=>r.fantasy_teams).filter(Boolean);
+    const playerIds=[...new Set(scoringTeams.map(team=>team.player_id).filter(Boolean))];
+    const {data:players,error:playerError}=playerIds.length
+      ?await db.from("profiles").select("id,display_name").in("id",playerIds)
+      :{data:[],error:null};
+    if(playerError){scorePreview.textContent="Unable to load player names: "+playerError.message;return;}
+    const playerNames=new Map((players||[]).map(player=>[player.id,player.display_name]));
     scorePreview.innerHTML="";
     const heading=document.createElement("strong");heading.textContent=scoringTeams.length+" fantasy team"+(scoringTeams.length===1?"":"s")+" will receive points";
     scorePreview.appendChild(heading);
     if(!scoringTeams.length){const note=document.createElement("p");note.className="admin-muted";note.textContent="No team currently has this contestant on its roster. No points can be awarded.";scorePreview.appendChild(note);return;}
-    const list=document.createElement("ul");scoringTeams.forEach(team=>{const li=document.createElement("li");li.textContent=team.team_name||"Fantasy team";list.appendChild(li);});scorePreview.appendChild(list);
+    const list=document.createElement("ul");scoringTeams.forEach(team=>{const li=document.createElement("li");const playerName=playerNames.get(team.player_id);li.textContent=(team.team_name||"Fantasy team")+(playerName?" ("+playerName+")":"");list.appendChild(li);});scorePreview.appendChild(list);
   }
   function updateScoreDefault(){
     const option=scoreEvent.options[scoreEvent.selectedIndex];
