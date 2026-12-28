@@ -502,6 +502,9 @@
     scoreEntryCount.textContent=(data?.length||0)+" ENTRIES";
     if(!data?.length){scoreEntryList.innerHTML='<p class="admin-muted">No score entries have been recorded for this season.</p>';return;}
     const teamIds=[...new Set(data.map(e=>e.team_id))],contestantIds=[...new Set(data.map(e=>e.contestant_id).filter(Boolean))],eventIds=[...new Set(data.map(e=>e.scoring_event_id).filter(Boolean))],episodeIds=[...new Set(data.map(e=>e.episode_id).filter(Boolean))];
+    const reversedIds=new Set(data.map(e=>e.explanation||"").flatMap(note=>{const match=note.match(/REVERSAL_OF:([0-9a-f-]+)/i);return match?[match[1]]:[];}));
+    const awardKey=e=>[e.created_at,e.contestant_id,e.scoring_event_id,e.episode_id,e.points,e.explanation||""].join("|");
+    const awardGroups=new Map();data.forEach(e=>{if(!(e.explanation||"").startsWith("REVERSAL_OF:")){const key=awardKey(e);if(!awardGroups.has(key))awardGroups.set(key,[]);awardGroups.get(key).push(e);}});
     const [teams,contestants,events,episodes]=await Promise.all([
       db.from("fantasy_teams").select("id,team_name").in("id",teamIds),
       db.from("contestants").select("id,full_name").in("id",contestantIds),
@@ -518,6 +521,30 @@
       const points=document.createElement("span");points.className="score-entry-points";points.textContent=(entry.points>0?"+":"")+entry.points;
       main.append(title,detail);row.append(main,points);
       if(entry.explanation){const note=document.createElement("small");note.className="score-entry-note";note.textContent=entry.explanation;row.appendChild(note);}
+      const group=awardGroups.get(awardKey(entry))||[entry];
+      const alreadyReversed=group.every(original=>reversedIds.has(original.id));
+      if(!alreadyReversed&&!(entry.explanation||"").startsWith("REVERSAL_OF:")&&group[0].id===entry.id){
+        const reverse=document.createElement("button");reverse.type="button";reverse.className="score-reverse-button";reverse.textContent="REMOVE POINTS";
+        reverse.addEventListener("click",async()=>{
+          const contestantName=lookup(contestants.data,entry.contestant_id,"full_name")||"this contestant";
+          const teamNames=group.map(original=>lookup(teams.data,original.team_id,"team_name")||"Fantasy team");
+          if(!confirm("Reverse this scoring award for "+contestantName+"?\\n\\nPoints to remove: "+(entry.points>0?"+":"")+entry.points+" from each of "+group.length+" affected team(s).\\n\\n"+teamNames.join(", ")+"\\n\\nThe original entries will remain in the ledger and matching negative entries will be added."))return;
+          reverse.disabled=true;scoreMessage.textContent="Reversing score award…";
+          const reversals=group.filter(original=>!reversedIds.has(original.id)).map(original=>({
+            season_id:seasonId,episode_id:original.episode_id,team_id:original.team_id,contestant_id:original.contestant_id,
+            scoring_event_id:original.scoring_event_id,points:-Number(original.points),
+            explanation:"REVERSAL_OF:"+original.id+" · Reversal of original score entry"
+          }));
+          if(!reversals.length){scoreMessage.textContent="This award has already been reversed.";reverse.disabled=false;return;}
+          const {error:reverseError}=await db.from("score_entries").insert(reversals);
+          if(reverseError){scoreMessage.textContent="Could not reverse the award: "+reverseError.message;reverse.disabled=false;return;}
+          scoreMessage.textContent="Score award reversed for "+reversals.length+" team(s). Leaderboard totals will update.";
+          await Promise.all([loadScoreEntries(),loadLeaderboard()]);
+        });
+        row.appendChild(reverse);
+      }else if(alreadyReversed&&group[0].id===entry.id){
+        const reversed=document.createElement("small");reversed.className="score-reversed-label";reversed.textContent="REVERSED";row.appendChild(reversed);
+      }
       scoreEntryList.appendChild(row);
     });
   }
