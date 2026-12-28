@@ -149,7 +149,7 @@
     rosterEl.innerHTML='<p class="admin-muted">Loading your team…</p>';
     totalEl.textContent="— pts";
     const {data:{session}}=await db.auth.getSession();
-    if(!session){rosterEl.innerHTML='<div class="empty-state"><strong>Sign in to see your team.</strong><p>Your five contestants and points will appear here once you're signed in.</p></div>';return;}
+    if(!session){rosterEl.innerHTML='<div class="empty-state"><strong>Sign in to see your team.</strong><p>Your five contestants and points will appear here once you are signed in.</p></div>';return;}
     const {data:seasons,error:seasonError}=await db.from("seasons").select("id,season_number,title,status").order("season_number",{ascending:false});
     if(seasonError){rosterEl.textContent=seasonError.message;return;}
     const season=(seasons||[]).find(s=>Number(s.season_number)===52)||(seasons||[]).find(s=>s.status==="active")||(seasons||[])[0];
