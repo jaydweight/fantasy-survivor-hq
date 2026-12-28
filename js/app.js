@@ -142,6 +142,50 @@
     });
   }
   leaderboardSeason?.addEventListener("change",loadLeaderboard);
+  const myTeamSection=document.getElementById("my-team");
+  async function loadMyTeam(){
+    const rosterEl=document.getElementById("myTeamRoster"),totalEl=document.getElementById("myTeamTotal"),seasonTag=document.getElementById("myTeamSeasonTag");
+    if(!rosterEl)return;
+    rosterEl.innerHTML='<p class="admin-muted">Loading your team…</p>';
+    totalEl.textContent="— pts";
+    const {data:{session}}=await db.auth.getSession();
+    if(!session){rosterEl.innerHTML='<div class="empty-state"><strong>Sign in to see your team.</strong><p>Your five contestants and points will appear here once you're signed in.</p></div>';return;}
+    const {data:seasons,error:seasonError}=await db.from("seasons").select("id,season_number,title,status").order("season_number",{ascending:false});
+    if(seasonError){rosterEl.textContent=seasonError.message;return;}
+    const season=(seasons||[]).find(s=>Number(s.season_number)===52)||(seasons||[]).find(s=>s.status==="active")||(seasons||[])[0];
+    if(!season){rosterEl.innerHTML='<p class="admin-muted">No season is available yet.</p>';return;}
+    seasonTag.textContent=(season.title||("SEASON "+season.season_number)).toUpperCase();
+    const {data:team,error:teamError}=await db.from("fantasy_teams").select("id,team_name").eq("season_id",season.id).eq("player_id",session.user.id).maybeSingle();
+    if(teamError){rosterEl.textContent=teamError.message;return;}
+    if(!team){rosterEl.innerHTML='<div class="empty-state"><strong>Your team has not been assigned yet.</strong><p>The commissioner will add your five contestants before the season begins.</p></div>';return;}
+    const [slotsResult,scoresResult]=await Promise.all([
+      db.from("roster_slots").select("slot_number,contestant_id").eq("team_id",team.id).order("slot_number"),
+      db.from("score_entries").select("points,contestant_id").eq("season_id",season.id).eq("team_id",team.id)
+    ]);
+    if(slotsResult.error||scoresResult.error){rosterEl.textContent=(slotsResult.error||scoresResult.error).message;return;}
+    const slots=slotsResult.data||[],scores=scoresResult.data||[];
+    const ids=[...new Set(slots.map(s=>s.contestant_id).filter(Boolean))];
+    const {data:contestants,error:contestantError}=ids.length?await db.from("contestants").select("id,full_name,tribe,status").in("id",ids):{data:[],error:null};
+    if(contestantError){rosterEl.textContent=contestantError.message;return;}
+    const byId=new Map((contestants||[]).map(c=>[c.id,c]));
+    const pointsByContestant=new Map();
+    scores.forEach(s=>{if(s.contestant_id)pointsByContestant.set(s.contestant_id,(pointsByContestant.get(s.contestant_id)||0)+(Number(s.points)||0));});
+    const total=scores.reduce((sum,s)=>sum+(Number(s.points)||0),0);
+    totalEl.textContent=total+" pts";
+    rosterEl.innerHTML="";
+    if(!slots.length){rosterEl.innerHTML='<p class="admin-muted">No contestants have been assigned to your team yet.</p>';return;}
+    slots.forEach(slot=>{
+      const contestant=byId.get(slot.contestant_id);
+      const card=document.createElement("div");card.className="my-team-player";
+      const info=document.createElement("div");info.className="my-team-player-info";
+      const name=document.createElement("strong");name.textContent=contestant?.full_name||"Contestant";
+      const meta=document.createElement("small");meta.textContent=[contestant?.tribe||"Tribe not assigned",contestant?.status||"Status unknown"].join(" · ");
+      info.append(name,meta);
+      const points=document.createElement("span");const value=pointsByContestant.get(slot.contestant_id)||0;points.className="my-team-player-points";points.textContent=(value>0?"+":"")+value+" pts";
+      card.append(info,points);rosterEl.appendChild(card);
+    });
+  }
+  document.querySelectorAll('.nav-link[href="#my-team"]').forEach(link=>link.addEventListener("click",loadMyTeam));
   async function loadSeasons(){
     const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
     const {data,error}=await db.from("seasons").select("id, season_number, title, status, created_at").order("season_number",{ascending:false});
