@@ -94,3 +94,14 @@
 .league-update-form textarea{width:100%;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(0,0,0,.18);color:inherit;padding:11px;resize:vertical}
 .league-update-publish{display:flex;align-items:center;gap:9px;font-size:.85rem}
 .league-update-compose{margin-top:14px}
+
+/* League update management controls */
+.league-update-actions{display:flex;gap:8px;margin-top:10px}
+.league-update-edit,.league-update-delete{padding:7px 10px;border:1px solid rgba(213,173,91,.4);border-radius:4px;background:transparent;color:var(--gold-bright);font-size:9px;letter-spacing:.5px;cursor:pointer}
+.league-update-delete{border-color:rgba(214,104,82,.45);color:#e18b78}
+.league-update-editor{display:grid;gap:9px;margin-top:12px;padding:12px;background:#111b14;border:1px solid var(--line);border-radius:6px}
+.league-update-editor input[type="text"],.league-update-editor textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:5px;background:#0f1812;color:var(--cream);font:12px var(--font-body)}
+.league-update-editor textarea{resize:vertical}
+.league-update-editor .league-update-publish{margin:0}
+.league-update-editor button{justify-self:start}
+.league-update-edit:disabled,.league-update-delete:disabled{opacity:.5;cursor:wait}
