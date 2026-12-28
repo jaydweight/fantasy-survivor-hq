@@ -85,6 +85,40 @@
     if(preferred){leaderboardSeason.value=preferred.id;await loadOverview(preferred);}
     await loadLeaderboard();
   }
+  async function loadRecentActivity(seasonId){
+    const list=document.getElementById("recentActivityList"),tag=document.getElementById("recentActivityTag");
+    if(!list||!seasonId)return;
+    list.innerHTML='<p class="admin-muted">Loading recent scores…</p>';
+    const {data:entries,error}=await db.from("score_entries").select("id,team_id,points,contestant_id,scoring_event_id,episode_id,explanation,created_at").eq("season_id",seasonId).order("created_at",{ascending:false}).limit(8);
+    if(error){list.innerHTML='<p class="admin-error"></p>';list.querySelector("p").textContent=error.message;return;}
+    if(!entries?.length){list.innerHTML='<div class="empty-state"><strong>No scoring activity yet.</strong><p>When the commissioner awards points, the latest results will appear here.</p></div>';return;}
+    const ids=(field)=>[...new Set(entries.map(e=>e[field]).filter(Boolean))];
+    const [teams,contestants,events,episodes]=await Promise.all([
+      db.from("fantasy_teams").select("id,team_name,player_id").in("id",ids("team_id")),
+      db.from("contestants").select("id,full_name").in("id",ids("contestant_id")),
+      db.from("scoring_events").select("id,event_name").in("id",ids("scoring_event_id")),
+      db.from("episodes").select("id,episode_number,title").in("id",ids("episode_id"))
+    ]);
+    const teamRows=teams.data||[];
+    const profileIds=[...new Set(teamRows.map(t=>t.player_id).filter(Boolean))];
+    const profiles=profileIds.length?await db.from("profiles").select("id,display_name").in("id",profileIds):{data:[]};
+    const find=(rows,id)=>((rows||[]).find(x=>x.id===id)||{});
+    const teamName=t=>{const p=find(profiles.data,t.player_id);return p.display_name||t.team_name||"Fantasy team";};
+    tag.textContent="LATEST 8 ENTRIES";
+    list.innerHTML="";
+    entries.forEach(entry=>{
+      const team=find(teamRows,entry.team_id),contestant=find(contestants.data,entry.contestant_id),event=find(events.data,entry.scoring_event_id),episode=find(episodes.data,entry.episode_id);
+      const row=document.createElement("div");row.className="recent-activity-row";
+      const main=document.createElement("div");main.className="recent-activity-main";
+      const heading=document.createElement("strong");heading.textContent=contestant.full_name||"Contestant score";
+      const detail=document.createElement("small");detail.textContent=[event.event_name,episode.episode_number?"Episode "+episode.episode_number:null,teamName(team)].filter(Boolean).join(" · ");
+      main.append(heading,detail);
+      const points=document.createElement("span");points.className="recent-activity-points";points.textContent=(Number(entry.points)>0?"+":"")+(Number(entry.points)||0)+" pts";
+      row.append(main,points);
+      if(entry.explanation){const note=document.createElement("small");note.className="recent-activity-note";note.textContent=entry.explanation;row.append(note);}
+      list.appendChild(row);
+    });
+  }
   async function loadLeaderboard(){
     if(!leaderboardSeason||!leaderboardList)return;
     const seasonId=leaderboardSeason.value;
@@ -96,6 +130,7 @@
     ]);
     if(teamResult.error||scoreResult.error){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=(teamResult.error||scoreResult.error).message;return;}
     const teams=teamResult.data||[], entries=scoreResult.data||[];
+    await loadRecentActivity(seasonId);
     const teamIds=teams.map(t=>t.id);
     const [playersResult,rosterResult]=await Promise.all([
       teams.length?db.from("profiles").select("id,display_name").in("id",[...new Set(teams.map(t=>t.player_id).filter(Boolean))]):Promise.resolve({data:[],error:null}),
