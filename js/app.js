@@ -77,15 +77,21 @@
       db.from("score_entries").select("team_id,points").eq("season_id",seasonId)
     ]);
     if(teamResult.error||scoreResult.error){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=(teamResult.error||scoreResult.error).message;return;}
-    const totals=new Map((teamResult.data||[]).map(t=>[t.id,{name:t.team_name||"Fantasy team",points:0}]));
+    const playerIds=[...new Set((teamResult.data||[]).map(t=>t.player_id).filter(Boolean))];
+    const {data:players,error:playerError}=playerIds.length
+      ?await db.from("profiles").select("id,display_name").in("id",playerIds)
+      :{data:[],error:null};
+    if(playerError){leaderboardList.innerHTML='<p class="admin-error"></p>';leaderboardList.querySelector("p").textContent=playerError.message;return;}
+    const playerNames=new Map((players||[]).map(p=>[p.id,p.display_name]));
+    const totals=new Map((teamResult.data||[]).map(t=>[t.id,{name:t.team_name||"Fantasy team",playerName:playerNames.get(t.player_id)||"",points:0}]));
     (scoreResult.data||[]).forEach(entry=>{if(totals.has(entry.team_id))totals.get(entry.team_id).points+=Number(entry.points)||0;});
     const standings=[...totals.values()].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
     const seasonName=leaderboardSeason.options[leaderboardSeason.selectedIndex]?.textContent||"Season";
     leaderboardSeasonTag.textContent=seasonName.toUpperCase()+" STANDINGS";
     if(!standings.length){leaderboardList.innerHTML='<div class="empty-state"><span class="empty-icon"><i class="bi bi-trophy"></i></span><strong>No teams have been created yet.</strong><p>Once fantasy teams are assigned, they will appear here.</p></div>';return;}
-    leaderboardList.innerHTML=standings.map(()=>'<div class="leaderboard-row"><span class="leaderboard-rank"></span><strong class="leaderboard-team"></strong><span class="leaderboard-points"></span></div>').join("");
+    leaderboardList.innerHTML=standings.map(()=>'<div class="leaderboard-row"><span class="leaderboard-rank"></span><div class="leaderboard-team-wrap"><strong class="leaderboard-team"></strong><small class="leaderboard-player"></small></div><span class="leaderboard-points"></span></div>').join("");
     let prior=null,rank=0;
-    [...leaderboardList.children].forEach((row,i)=>{const team=standings[i];if(team.points!==prior)rank=i+1;prior=team.points;row.querySelector(".leaderboard-rank").textContent=String(rank).padStart(2,"0");row.querySelector(".leaderboard-team").textContent=team.name;row.querySelector(".leaderboard-points").textContent=team.points+" pts";});
+    [...leaderboardList.children].forEach((row,i)=>{const team=standings[i];if(team.points!==prior)rank=i+1;prior=team.points;row.querySelector(".leaderboard-rank").textContent=String(rank).padStart(2,"0");row.querySelector(".leaderboard-team").textContent=team.name;const player=row.querySelector(".leaderboard-player");player.textContent=team.playerName;player.hidden=!team.playerName;row.querySelector(".leaderboard-points").textContent=team.points+" pts";});
   }
   leaderboardSeason?.addEventListener("change",loadLeaderboard);
   async function loadSeasons(){
