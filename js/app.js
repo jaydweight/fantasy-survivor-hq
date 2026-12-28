@@ -27,14 +27,14 @@
   function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
   async function refreshAccount(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;await loadMyTeam();return;}
+    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
     const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
     if(error)console.error("Profile lookup:",error);
     const name=p?.display_name||session.user.email,role=p?.role||"player";
     profile.innerHTML='<div class="avatar"></div><div><strong></strong><small></small></div><button class="profile-signout" type="button">SIGN OUT</button>';
     profile.querySelector(".avatar").textContent=name.slice(0,1).toUpperCase();profile.querySelector("strong").textContent=name;
     profile.querySelector("small").textContent=role==="commissioner"?"Commissioner":"League member";
-    commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";
+    commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";await loadLeagueUpdates(role);
     profile.querySelector(".profile-signout").addEventListener("click",async()=>{await db.auth.signOut();await refreshAccount();});
     await loadMyTeam();
   }
@@ -58,6 +58,56 @@
   const leaderboardSeason=document.getElementById("leaderboardSeason");
   const leaderboardList=document.getElementById("leaderboardList");
   const leaderboardSeasonTag=document.getElementById("leaderboardSeasonTag");
+  async function loadLeagueUpdates(role){
+    const list=document.getElementById("leagueUpdatesList");
+    const compose=document.getElementById("leagueUpdateCompose");
+    const updateForm=document.getElementById("leagueUpdateForm");
+    if(!list)return;
+    if(compose)compose.hidden=role!=="commissioner";
+    if(!updateForm)return;
+    const {data:{session}}=await db.auth.getSession();
+    if(!session){list.innerHTML='<p class="admin-muted">Sign in to read league announcements.</p>';return;}
+    const {data:updates,error}=await db.from("league_updates").select("id,title,message,is_published,created_at").order("created_at",{ascending:false}).limit(10);
+    if(error){list.textContent="Unable to load league updates: "+error.message;return;}
+    list.innerHTML="";
+    if(!updates?.length){list.innerHTML='<p class="admin-muted">No league updates have been posted yet.</p>';return;}
+    updates.forEach(update=>{
+      const article=document.createElement("article");article.className="league-update-item";
+      const heading=document.createElement("div");heading.className="league-update-heading";
+      const title=document.createElement("h4");title.textContent=update.title;
+      const date=document.createElement("small");date.textContent=new Date(update.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+      heading.append(title,date);
+      const message=document.createElement("p");message.textContent=update.message;
+      article.append(heading,message);
+      if(role==="commissioner"&&!update.is_published){const draft=document.createElement("span");draft.className="announcement-label";draft.textContent="DRAFT";article.appendChild(draft);}
+      list.appendChild(article);
+    });
+  }
+  document.getElementById("leagueUpdateCompose")?.addEventListener("click",()=>{
+    const updateForm=document.getElementById("leagueUpdateForm");
+    updateForm.hidden=!updateForm.hidden;
+  });
+  document.getElementById("leagueUpdateForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+    const status=document.getElementById("leagueUpdateMessageStatus");
+    const {data:{session}}=await db.auth.getSession();
+    if(!session){status.textContent="Please sign in again.";return;}
+    const title=document.getElementById("leagueUpdateTitle").value.trim();
+    const message=document.getElementById("leagueUpdateMessage").value.trim();
+    const is_published=document.getElementById("leagueUpdatePublished").checked;
+    if(!title||!message)return;
+    button.disabled=true;status.textContent="Saving update…";
+    const {error}=await db.from("league_updates").insert({title,message,is_published,created_by:session.user.id});
+    if(error)status.textContent="Could not save update: "+error.message;
+    else{
+      status.textContent=is_published?"Update published.":"Draft saved.";
+      form.reset();form.hidden=true;
+      const {data:p}=await db.from("profiles").select("role").eq("id",session.user.id).single();
+      await loadLeagueUpdates(p?.role||"player");
+    }
+    button.disabled=false;
+  });
   async function loadOverview(season){
     if(!season)return;
     const memberEl=document.getElementById("overviewMemberCount");
