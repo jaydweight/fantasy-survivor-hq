@@ -36,3 +36,5 @@
 .leaderboard-points{font:500 16px var(--font-display);color:var(--gold-bright);white-space:nowrap}
 
 .score-reverse-button{margin-left:auto;padding:6px 9px;border:1px solid rgba(214,104,82,.45);border-radius:4px;background:transparent;color:#e18b78;font-size:8px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap}.score-reverse-button:hover{background:rgba(214,104,82,.12)}.score-reverse-button:disabled{opacity:.5;cursor:wait}.score-reversed-label{margin-left:auto;color:#9fbe92;font-size:8px;letter-spacing:.7px;font-weight:700}
+
+.leaderboard-team-wrap{min-width:0}.leaderboard-team-wrap .leaderboard-team{display:block}.leaderboard-player{display:block;margin-top:4px;color:var(--muted);font-size:8px;font-weight:400;letter-spacing:.2px}
