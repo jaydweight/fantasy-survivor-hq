@@ -80,3 +80,17 @@
 .recent-activity-main small,.recent-activity-note{font-size:8px;color:var(--muted);margin-top:4px}
 .recent-activity-points{margin-left:auto;font:500 16px var(--font-display);color:var(--gold-bright);white-space:nowrap}
 .recent-activity-note{flex:0 0 100%;width:100%;padding-left:2px}
+
+
+/* League updates */
+.league-updates-list{display:grid;gap:16px}
+.league-update-item{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.league-update-item:last-child{border-bottom:0}
+.league-update-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.league-update-heading h4{font-family:var(--heading-font,"Oswald"),sans-serif;font-size:1.15rem;margin:0 0 7px}
+.league-update-heading small{color:var(--muted,#9b9b91);white-space:nowrap;font-size:.75rem}
+.league-update-item p{color:var(--muted,#b9b9ad);line-height:1.6;margin:0 0 8px;white-space:pre-wrap}
+.league-update-form{margin-top:18px}
+.league-update-form textarea{width:100%;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(0,0,0,.18);color:inherit;padding:11px;resize:vertical}
+.league-update-publish{display:flex;align-items:center;gap:9px;font-size:.85rem}
+.league-update-compose{margin-top:14px}
