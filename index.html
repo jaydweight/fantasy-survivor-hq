@@ -269,8 +269,9 @@
 
         <section class="dashboard-grid">
           <article class="content-card leaderboard-card" id="leaderboard">
-            <div class="section-title-row"><div><div class="kicker">THE RACE FOR THE TITLE</div><h3>League leaderboard</h3></div><span class="archive-tag"><i class="bi bi-archive me-1"></i> SEASON 51 ARCHIVE</span></div>
-            <div class="empty-state"><span class="empty-icon"><i class="bi bi-trophy"></i></span><strong>Past standings are being prepared.</strong><p>Your Season 51 results will appear here once the original scoresheet has been imported and verified.</p></div>
+            <div class="section-title-row"><div><div class="kicker">THE RACE FOR THE TITLE</div><h3>League leaderboard</h3></div><span class="archive-tag" id="leaderboardSeasonTag">LIVE STANDINGS</span></div>
+            <label class="leaderboard-season-label" for="leaderboardSeason">SEASON</label><select id="leaderboardSeason" class="leaderboard-season-select"><option value="">Loading seasons…</option></select>
+            <div id="leaderboardList" class="leaderboard-list"><div class="empty-state"><span class="empty-icon"><i class="bi bi-trophy"></i></span><strong>Loading the standings…</strong><p>Team totals are calculated from the season score ledger.</p></div></div>
           </article>
           <article class="content-card announcement-card">
             <div class="section-title-row"><div><div class="kicker">FROM THE COMMISSIONER</div><h3>Campfire updates</h3></div><i class="bi bi-megaphone announcement-icon"></i></div>
