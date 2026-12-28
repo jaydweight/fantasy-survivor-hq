@@ -79,7 +79,39 @@
       heading.append(title,date);
       const message=document.createElement("p");message.textContent=update.message;
       article.append(heading,message);
-      if(role==="commissioner"&&!update.is_published){const draft=document.createElement("span");draft.className="announcement-label";draft.textContent="DRAFT";article.appendChild(draft);}
+      if(role==="commissioner"){
+        if(!update.is_published){const draft=document.createElement("span");draft.className="announcement-label";draft.textContent="DRAFT";article.appendChild(draft);}
+        const actions=document.createElement("div");actions.className="league-update-actions";
+        const edit=document.createElement("button");edit.type="button";edit.className="league-update-edit";edit.textContent="EDIT";
+        const remove=document.createElement("button");remove.type="button";remove.className="league-update-delete";remove.textContent="DELETE";
+        actions.append(edit,remove);article.appendChild(actions);
+        const editor=document.createElement("form");editor.className="league-update-editor";editor.hidden=true;
+        const titleInput=document.createElement("input");titleInput.type="text";titleInput.maxLength=120;titleInput.required=true;titleInput.value=update.title;
+        const messageInput=document.createElement("textarea");messageInput.rows=4;messageInput.required=true;messageInput.value=update.message;
+        const publishLabel=document.createElement("label");publishLabel.className="league-update-publish";
+        const publishInput=document.createElement("input");publishInput.type="checkbox";publishInput.checked=update.is_published;
+        publishLabel.append(publishInput,document.createTextNode(" Published"));
+        const save=document.createElement("button");save.type="submit";save.className="league-update-edit";save.textContent="SAVE CHANGES";
+        const cancel=document.createElement("button");cancel.type="button";cancel.className="league-update-delete";cancel.textContent="CANCEL";
+        const editorStatus=document.createElement("p");editorStatus.className="admin-message";
+        editor.append(titleInput,messageInput,publishLabel,save,cancel,editorStatus);article.appendChild(editor);
+        edit.addEventListener("click",()=>{editor.hidden=!editor.hidden;});
+        cancel.addEventListener("click",()=>{editor.hidden=true;editorStatus.textContent="";});
+        editor.addEventListener("submit",async event=>{
+          event.preventDefault();save.disabled=true;editorStatus.textContent="Saving changes…";
+          const {error}=await db.from("league_updates").update({title:titleInput.value.trim(),message:messageInput.value.trim(),is_published:publishInput.checked}).eq("id",update.id);
+          save.disabled=false;
+          if(error){editorStatus.textContent="Could not update announcement: "+error.message;return;}
+          await loadLeagueUpdates(role);
+        });
+        remove.addEventListener("click",async()=>{
+          if(!confirm("Delete this league update? This cannot be undone."))return;
+          remove.disabled=true;
+          const {error}=await db.from("league_updates").delete().eq("id",update.id);
+          if(error){remove.disabled=false;alert("Could not delete announcement: "+error.message);return;}
+          await loadLeagueUpdates(role);
+        });
+      }
       list.appendChild(article);
     });
   }
