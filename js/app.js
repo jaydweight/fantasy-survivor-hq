@@ -115,7 +115,12 @@
       main.append(heading,detail);
       const points=document.createElement("span");points.className="recent-activity-points";points.textContent=(Number(entry.points)>0?"+":"")+(Number(entry.points)||0)+" pts";
       row.append(main,points);
-      if(entry.explanation){const note=document.createElement("small");note.className="recent-activity-note";note.textContent=entry.explanation;row.append(note);}
+      if(entry.explanation){
+        const noteText=entry.explanation.replace(/^REVERSAL_OF:[0-9a-f-]+\s*[·-]?\s*/i,"").trim();
+        const note=document.createElement("small");note.className="recent-activity-note";
+        note.textContent=noteText||"Score reversal";
+        row.append(note);
+      }
       list.appendChild(row);
     });
   }
