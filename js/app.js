@@ -58,6 +58,23 @@
   const leaderboardSeason=document.getElementById("leaderboardSeason");
   const leaderboardList=document.getElementById("leaderboardList");
   const leaderboardSeasonTag=document.getElementById("leaderboardSeasonTag");
+  async function loadOverview(season){
+    if(!season)return;
+    const memberEl=document.getElementById("overviewMemberCount");
+    const teamEl=document.getElementById("overviewTeamCount");
+    const statusEl=document.getElementById("overviewSeasonStatus");
+    const footEl=document.getElementById("overviewSeasonFoot");
+    const [members,teams,contestants]=await Promise.all([
+      db.from("league_players").select("id",{count:"exact",head:true}),
+      db.from("fantasy_teams").select("id",{count:"exact",head:true}).eq("season_id",season.id),
+      db.from("contestants").select("id",{count:"exact",head:true}).eq("season_id",season.id)
+    ]);
+    if(memberEl)memberEl.textContent=members.error?"—":String(members.count??0);
+    if(teamEl)teamEl.textContent=teams.error?"—":String(teams.count??0);
+    const status=(season.status||"setup").replace(/_/g," ").toUpperCase();
+    if(statusEl)statusEl.textContent=status;
+    if(footEl)footEl.textContent=contestants.error?"Season "+season.season_number+" · cast count unavailable":(contestants.count??0)+" contestants in the cast";
+  }
   async function loadLeaderboardSeasons(){
     if(!leaderboardSeason)return;
     const {data,error}=await db.from("seasons").select("id,season_number,title").order("season_number",{ascending:false});
@@ -65,7 +82,7 @@
     leaderboardSeason.innerHTML=(data||[]).map(s=>'<option value="'+s.id+'"></option>').join("");
     [...leaderboardSeason.options].forEach((o,i)=>o.textContent=data[i].title||("Season "+data[i].season_number));
     const preferred=(data||[]).find(s=>Number(s.season_number)===52)||(data||[]).find(s=>s.status==="active")||(data||[])[0];
-    if(preferred)leaderboardSeason.value=preferred.id;
+    if(preferred){leaderboardSeason.value=preferred.id;await loadOverview(preferred);}
     await loadLeaderboard();
   }
   async function loadLeaderboard(){
