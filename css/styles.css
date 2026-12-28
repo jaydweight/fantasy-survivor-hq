@@ -24,3 +24,13 @@
 
 /* Scoring management */
 .scoring-admin-grid,.score-ledger-grid{margin-top:14px}.score-preview{margin-top:14px;padding:12px;background:#111b14;border:1px solid var(--line);border-radius:5px}.score-preview>strong{font-size:10px;color:var(--gold-bright)}.score-preview ul{margin:8px 0 0;padding-left:18px;columns:2}.score-preview li{font-size:9px;color:#c4cbbd;padding:2px 0}.scoring-event-list,.score-entry-list{display:flex;flex-direction:column;gap:7px;margin-top:14px;max-height:390px;overflow:auto}.scoring-event-row,.score-entry-row{display:flex;align-items:center;gap:9px;padding:9px 10px;background:#111b14;border:1px solid var(--line);border-radius:5px}.scoring-event-row strong{font-size:10px;font-weight:500;flex:1}.scoring-event-row span{font-size:10px;color:var(--gold-bright)}.scoring-event-row small{font-size:7px;color:var(--muted);letter-spacing:.7px}.score-entry-row{flex-wrap:wrap}.score-entry-main{min-width:0;flex:1}.score-entry-main strong,.score-entry-main small{display:block}.score-entry-main strong{font-size:10px}.score-entry-main small,.score-entry-note{font-size:8px;color:var(--muted);margin-top:3px}.score-entry-points{font:500 17px var(--font-display);color:var(--gold-bright);white-space:nowrap}.score-entry-note{width:100%}
+
+
+/* Live leaderboard */
+.leaderboard-season-label{display:block;color:var(--muted);font-size:8px;letter-spacing:1px;margin:18px 0 6px}
+.leaderboard-season-select{width:100%;max-width:220px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;background:#0f1812;color:var(--cream);font:11px var(--font-body)}
+.leaderboard-list{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.leaderboard-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:11px 12px;background:#111b14;border:1px solid var(--line);border-radius:5px}
+.leaderboard-rank{font:500 14px var(--font-display);color:var(--gold)}
+.leaderboard-team{font-size:10px;font-weight:600;color:var(--cream)}
+.leaderboard-points{font:500 16px var(--font-display);color:var(--gold-bright);white-space:nowrap}
