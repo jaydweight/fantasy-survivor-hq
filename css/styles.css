@@ -73,10 +73,10 @@
 /* Recent scoring activity */
 .recent-activity-section{margin:18px 0 8px;min-height:unset}
 .recent-activity-list{display:flex;flex-direction:column;gap:7px;margin-top:15px}
-.recent-activity-row{display:flex;align-items:center;gap:12px;padding:11px 12px;background:#111b14;border:1px solid var(--line);border-radius:5px}
+.recent-activity-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:11px 12px;background:#111b14;border:1px solid var(--line);border-radius:5px}
 .recent-activity-main{min-width:0;flex:1}
 .recent-activity-main strong,.recent-activity-main small{display:block}
 .recent-activity-main strong{font-size:10px;color:var(--cream)}
 .recent-activity-main small,.recent-activity-note{font-size:8px;color:var(--muted);margin-top:4px}
-.recent-activity-points{font:500 16px var(--font-display);color:var(--gold-bright);white-space:nowrap}
-.recent-activity-note{width:100%;padding-left:2px}
+.recent-activity-points{margin-left:auto;font:500 16px var(--font-display);color:var(--gold-bright);white-space:nowrap}
+.recent-activity-note{flex:0 0 100%;width:100%;padding-left:2px}
