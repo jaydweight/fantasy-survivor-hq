@@ -361,7 +361,13 @@
     });
   }
   publicContestantSeason?.addEventListener("change",loadPublicContestants);
-  document.querySelectorAll('.nav-link[href="#contestants"],.quick-link[href="#contestants"]').forEach(link=>link.addEventListener("click",loadPublicContestants));
+  document.querySelectorAll('.nav-link[href="#contestants"],.quick-link[href="#contestants"]').forEach(link=>link.addEventListener("click",event=>{
+    event.preventDefault();
+    closeMenu();
+    const section=document.getElementById("contestants");
+    if(section){section.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#contestants");}
+    loadPublicContestants();
+  }));
   loadPublicContestantSeasons();
   async function loadSeasons(){
     const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
