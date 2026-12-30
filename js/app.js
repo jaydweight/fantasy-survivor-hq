@@ -441,13 +441,13 @@
       actions.append(deleteButton);row.append(actions);
       deleteButton.addEventListener("click",async()=>{
         const warning=q.correct_answer
-          ?"This question has already been scored. Deleting it will permanently remove its submitted guesses, bonus award records, and the exact bonus score entries created for this question. Other scoring entries will not be affected. Continue?"
+          ?"This question has already been scored. Deleting it will preserve the original scoring history and add negative correction entries to reverse its bonus points. Its guesses and bonus-award records will also be removed. Other scoring entries will not be affected. Continue?"
           :"Delete this bonus question and all submitted guesses? This cannot be undone.";
         if(!confirm(warning))return;
         deleteButton.disabled=true;
         const {data:removed,error:deleteError}=await db.rpc("delete_bonus_question",{p_question_id:q.id});
         if(deleteError){alert("Could not delete the question: "+deleteError.message);deleteButton.disabled=false;return;}
-        alert("Question deleted. "+(removed??0)+" bonus award(s) and their leaderboard points removed.");
+        alert("Question deleted. "+(removed??0)+" bonus award(s) reversed with correction entries.");
         await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
         if(typeof loadLeaderboard==="function")await loadLeaderboard();
       });
