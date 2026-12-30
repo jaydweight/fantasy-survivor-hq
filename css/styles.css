@@ -130,7 +130,7 @@
 .bonus-admin-list-heading h4{margin:0;font-size:1rem}
 .bonus-admin-row,.bonus-player-card{padding:16px;border:1px solid var(--line,#e7e2d8);border-radius:12px;background:var(--card,#fff)}
 .bonus-admin-row-head,.bonus-player-heading{display:flex;flex-direction:column;gap:6px}
-.bonus-admin-row-head strong,.bonus-player-heading strong{font-weight:700;color:var(--text,#f4f0e6)}
+.bonus-admin-row-head strong,.bonus-player-heading strong{font-weight:700;color:#17231c!important}
 .bonus-admin-row-head small,.bonus-choice-summary,.bonus-player-heading small,.bonus-pick-status,.bonus-result,.bonus-correct-answer{color:var(--muted,#777);font-size:.86rem}
 .bonus-choice-summary{display:block;margin-top:10px;line-height:1.6}
 .bonus-player-section{margin-top:20px}
