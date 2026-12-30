@@ -36,7 +36,7 @@
     profile.querySelector("small").textContent=role==="commissioner"?"Commissioner":"League member";
     commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";await loadLeagueUpdates(role);
     profile.querySelector(".profile-signout").addEventListener("click",async()=>{await db.auth.signOut();await refreshAccount();});
-    await loadMyTeam();
+    await loadMyTeam();await loadBonusPlayerQuestions();
   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();msg.textContent="";submit.disabled=true;
@@ -51,7 +51,7 @@
     msg.textContent=error?error.message:"Password reset email sent. Check your inbox.";
   });
   const workspace=document.getElementById("commissionerWorkspace"), overview=document.querySelector(".welcome-row");
-  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup(),loadEpisodeSetup(),loadScoringSetup()]);};
+  const showAdmin=async()=>{workspace.hidden=false;overview.hidden=true;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=true);await Promise.all([loadSeasons(),loadPlayers(),loadInvitePlayers(),loadContestantSeasons(),loadTeamSetup(),loadEpisodeSetup(),loadScoringSetup(),loadBonusAdminSeasons()]);};
   const showOverview=()=>{workspace.hidden=true;overview.hidden=false;document.querySelectorAll(".content-wrap > section:not(#commissionerWorkspace)").forEach(el=>el.hidden=false);};
   document.getElementById("commissionerToolsButton")?.addEventListener("click",showAdmin);
   document.getElementById("backToOverview")?.addEventListener("click",showOverview);
@@ -373,6 +373,131 @@
     loadPublicContestants();
   }));
   loadPublicContestantSeasons();
+  const bonusQuestionSeason=document.getElementById("bonusQuestionSeason");
+  const bonusQuestionEpisode=document.getElementById("bonusQuestionEpisode");
+  const bonusAdminList=document.getElementById("bonusAdminList");
+  const bonusPlayerSeason=document.getElementById("bonusPlayerSeason");
+  const bonusPlayerList=document.getElementById("bonusPlayerList");
+  const bonusQuestionMessage=document.getElementById("bonusQuestionMessage");
+  const bonusAdminCount=document.getElementById("bonusAdminCount");
+  const bonusPlayerCount=document.getElementById("bonusPlayerCount");
+  const bonusDateLabel=value=>value?new Date(value).toLocaleString():"No deadline set";
+  const bonusIsLocked=q=>q.is_locked||(q.closes_at&&new Date(q.closes_at)<=new Date());
+  async function loadBonusEpisodes(){
+    if(!bonusQuestionEpisode||!bonusQuestionSeason?.value)return;
+    const {data,error}=await db.from("episodes").select("id,episode_number,title").eq("season_id",bonusQuestionSeason.value).order("episode_number");
+    bonusQuestionEpisode.innerHTML="";
+    if(error){bonusQuestionEpisode.innerHTML='<option value="">Unable to load episodes</option>';return;}
+    if(!data?.length){bonusQuestionEpisode.innerHTML='<option value="">No episodes created yet</option>';return;}
+    data.forEach(ep=>{const o=document.createElement("option");o.value=ep.id;o.textContent="Episode "+ep.episode_number+(ep.title?" · "+ep.title:"");bonusQuestionEpisode.appendChild(o);});
+  }
+  async function loadBonusAdminSeasons(){
+    if(!bonusQuestionSeason)return;
+    const {data,error}=await db.from("seasons").select("id,season_number,title").order("season_number",{ascending:false});
+    bonusQuestionSeason.innerHTML="";
+    if(error||!data?.length){bonusQuestionSeason.innerHTML='<option value="">No seasons available</option>';return;}
+    data.forEach(season=>{const o=document.createElement("option");o.value=season.id;o.textContent=season.title||("Season "+season.season_number);bonusQuestionSeason.appendChild(o);});
+    const preferred=data.find(x=>Number(x.season_number)===52)||data[0];bonusQuestionSeason.value=preferred.id;
+    await loadBonusEpisodes();await loadBonusAdminQuestions();
+  }
+  async function loadBonusAdminQuestions(){
+    if(!bonusAdminList||!bonusQuestionSeason?.value)return;
+    const seasonId=bonusQuestionSeason.value;
+    const {data,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_option_id,episodes(episode_number)").eq("season_id",seasonId).order("created_at",{ascending:false});
+    if(error){bonusAdminList.textContent=error.message;return;}
+    bonusAdminCount.textContent=(data?.length||0)+" QUESTIONS";
+    if(!data?.length){bonusAdminList.innerHTML='<p class="admin-muted">No bonus questions yet. Create the first one above.</p>';return;}
+    bonusAdminList.innerHTML="";
+    for(const q of data){
+      const row=document.createElement("article");row.className="bonus-admin-row";
+      const head=document.createElement("div");head.className="bonus-admin-row-head";
+      const title=document.createElement("strong");title.textContent=q.question;
+      const meta=document.createElement("small");meta.textContent="Episode "+(q.episodes?.episode_number??"—")+" · "+q.points+" points · "+(bonusIsLocked(q)?"Locked":"Open")+(q.published?" · Published":" · Draft");
+      head.append(title,meta);row.append(head);
+      const {data:opts}=await db.from("bonus_question_options").select("id,option_text").eq("question_id",q.id).order("sort_order");
+      const choices=document.createElement("small");choices.className="bonus-choice-summary";choices.textContent=(opts||[]).map(o=>o.option_text).join(" · ");row.append(choices);
+      bonusAdminList.appendChild(row);
+    }
+  }
+  bonusQuestionSeason?.addEventListener("change",async()=>{await loadBonusEpisodes();await loadBonusAdminQuestions();});
+  document.getElementById("bonusQuestionForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');
+    const season_id=bonusQuestionSeason.value,episode_id=bonusQuestionEpisode.value,question=document.getElementById("bonusQuestionText").value.trim();
+    const points=Number(document.getElementById("bonusQuestionPoints").value),published=document.getElementById("bonusQuestionPublished").checked;
+    const options=[...new Set(document.getElementById("bonusQuestionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean))];
+    const closesRaw=document.getElementById("bonusQuestionCloses").value;
+    if(!season_id||!episode_id||!question||options.length<2||!Number.isInteger(points)||points<1){bonusQuestionMessage.textContent="Choose a season and episode, enter a question, at least two different choices, and a positive whole-number point value.";return;}
+    button.disabled=true;bonusQuestionMessage.textContent="Creating question…";
+    const {data:q,error}=await db.from("bonus_questions").insert({season_id,episode_id,question,answer_type:"multiple_choice",points,closes_at:closesRaw?new Date(closesRaw).toISOString():null,published,is_locked:false}).select("id").single();
+    if(error){bonusQuestionMessage.textContent=error.message;button.disabled=false;return;}
+    const rows=options.map((option_text,sort_order)=>({question_id:q.id,option_text,sort_order}));
+    const {error:optionError}=await db.from("bonus_question_options").insert(rows);
+    if(optionError){await db.from("bonus_questions").delete().eq("id",q.id);bonusQuestionMessage.textContent="Question could not be completed; it was rolled back. "+optionError.message;button.disabled=false;return;}
+    bonusQuestionMessage.textContent="Question created with "+options.length+" answer choices.";
+    document.getElementById("bonusQuestionText").value="";document.getElementById("bonusQuestionOptions").value="";
+    await loadBonusAdminQuestions();await loadBonusPlayerQuestions();button.disabled=false;
+  });
+  async function loadBonusPlayerSeasons(){
+    if(!bonusPlayerSeason)return;
+    const {data,error}=await db.from("seasons").select("id,season_number,title").order("season_number",{ascending:false});
+    bonusPlayerSeason.innerHTML="";
+    if(error||!data?.length){bonusPlayerSeason.innerHTML='<option value="">No seasons available</option>';return;}
+    data.forEach(season=>{const o=document.createElement("option");o.value=season.id;o.textContent=season.title||("Season "+season.season_number);bonusPlayerSeason.appendChild(o);});
+    const preferred=data.find(x=>Number(x.season_number)===52)||data.find(x=>x.status==="active")||data[0];bonusPlayerSeason.value=preferred.id;
+    await loadBonusPlayerQuestions();
+  }
+  async function loadBonusPlayerQuestions(){
+    if(!bonusPlayerList||!bonusPlayerSeason?.value)return;
+    const {data:{user}}=await db.auth.getUser();
+    if(!user){bonusPlayerCount.textContent="SIGN IN REQUIRED";bonusPlayerList.innerHTML='<p class="admin-muted">Sign in to make and track your predictions.</p>';return;}
+    const seasonId=bonusPlayerSeason.value;
+    const {data:questions,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_option_id,episodes(episode_number)").eq("season_id",seasonId).eq("published",true).order("created_at");
+    if(error){bonusPlayerList.textContent=error.message;return;}
+    bonusPlayerCount.textContent=(questions?.length||0)+" QUESTIONS";
+    if(!questions?.length){bonusPlayerList.innerHTML='<p class="admin-muted">The commissioner has not published any bonus questions yet.</p>';return;}
+    const {data:predictions}=await db.from("bonus_predictions").select("id,question_id,selected_option_id").eq("profile_id",user.id);
+    const predictionMap=new Map((predictions||[]).map(p=>[p.question_id,p]));
+    bonusPlayerList.innerHTML="";
+    for(const q of questions){
+      const locked=bonusIsLocked(q),card=document.createElement("article");card.className="bonus-player-card";
+      const heading=document.createElement("div");heading.className="bonus-player-heading";
+      const title=document.createElement("strong");title.textContent=q.question;
+      const meta=document.createElement("small");meta.textContent="Episode "+(q.episodes?.episode_number??"—")+" · "+q.points+" points · "+(locked?"Picks locked":"Closes "+bonusDateLabel(q.closes_at));
+      heading.append(title,meta);card.append(heading);
+      const {data:options,error:optionError}=await db.from("bonus_question_options").select("id,option_text").eq("question_id",q.id).order("sort_order");
+      if(optionError){const note=document.createElement("p");note.textContent=optionError.message;card.append(note);bonusPlayerList.appendChild(card);continue;}
+      const existing=predictionMap.get(q.id);
+      if(locked){
+        const choice=options?.find(o=>o.id===existing?.selected_option_id);
+        const result=document.createElement("p");result.className="bonus-result";
+        result.textContent=existing?"Your pick: "+(choice?.option_text||"Submitted answer")+(q.correct_option_id?(existing.selected_option_id===q.correct_option_id?" · Correct!":" · Not quite"):""):"You did not submit a pick.";
+        card.append(result);
+        if(q.correct_option_id){const correct=options?.find(o=>o.id===q.correct_option_id);const answer=document.createElement("small");answer.className="bonus-correct-answer";answer.textContent="Correct answer: "+(correct?.option_text||"");card.append(answer);}
+      }else{
+        const select=document.createElement("select");select.className="bonus-pick-select";
+        const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose your answer";select.appendChild(placeholder);
+        (options||[]).forEach(o=>{const opt=document.createElement("option");opt.value=o.id;opt.textContent=o.option_text;select.appendChild(opt);});
+        if(existing)select.value=existing.selected_option_id;
+        const save=document.createElement("button");save.type="button";save.className="gold-button bonus-save-button";save.textContent=existing?"UPDATE MY PICK":"SAVE MY PICK";
+        const status=document.createElement("small");status.className="bonus-pick-status";status.textContent=existing?"Your pick is saved. You can change it until the deadline.":"Your pick will remain private until the question locks.";
+        save.addEventListener("click",async()=>{
+          if(!select.value){status.textContent="Choose an answer first.";return;}
+          save.disabled=true;status.textContent="Saving your pick…";
+          const {error:saveError}=await db.from("bonus_predictions").upsert({question_id:q.id,profile_id:user.id,selected_option_id:select.value},{onConflict:"question_id,profile_id"});
+          if(saveError){status.textContent=saveError.message;}else{status.textContent="Pick saved. You can change it until the question locks.";await loadBonusPlayerQuestions();}
+          save.disabled=false;
+        });
+        card.append(select,save,status);
+      }
+      bonusPlayerList.appendChild(card);
+    }
+  }
+  bonusPlayerSeason?.addEventListener("change",loadBonusPlayerQuestions);
+  document.querySelectorAll('.nav-link[href="#predictions"],.quick-link[href="#predictions"]').forEach(link=>link.addEventListener("click",event=>{
+    event.preventDefault();showOverview();closeMenu();location.hash="predictions";
+    const section=document.getElementById("predictions");if(section)requestAnimationFrame(()=>section.scrollIntoView({behavior:"smooth",block:"start"}));
+    loadBonusPlayerQuestions();
+  }));
   async function loadSeasons(){
     const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
     const {data,error}=await db.from("seasons").select("id, season_number, title, status, created_at").order("season_number",{ascending:false});
@@ -910,5 +1035,6 @@
 
   refreshAccount();
   loadLeaderboardSeasons();
+  loadBonusPlayerSeasons();
   if(location.hash.includes("type=invite")||location.hash.includes("type=recovery"))setupPassword();
 })();
