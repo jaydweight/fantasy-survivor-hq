@@ -405,11 +405,25 @@
     if(error){contestantList.innerHTML='<p class="admin-error"></p>';contestantList.querySelector("p").textContent=error.message;return;}
     contestantCount.textContent=(data?.length||0)+" CONTESTANTS";
     if(!data?.length){contestantList.innerHTML='<p class="admin-muted">No contestants entered for this season yet. Add the cast when it is announced.</p>';return;}
-    contestantList.innerHTML=data.map(()=>'<div class="contestant-row"><div class="contestant-main"><strong></strong><small></small></div><div class="contestant-actions"><select aria-label="Contestant status"><option value="active">Active</option><option value="eliminated">Eliminated</option><option value="winner">Winner</option></select><button type="button" class="contestant-delete" aria-label="Delete contestant">Delete</button></div></div>').join("");
+    contestantList.innerHTML=data.map(()=>'<div class="contestant-row"><div class="contestant-main"><strong></strong><small></small></div><div class="contestant-actions"><button type="button" class="contestant-edit" aria-label="Edit contestant name" title="Edit contestant name">✎</button><select aria-label="Contestant status"><option value="active">Active</option><option value="eliminated">Eliminated</option><option value="winner">Winner</option></select><button type="button" class="contestant-delete" aria-label="Delete contestant">Delete</button></div></div>').join("");
     [...contestantList.children].forEach((row,i)=>{
       const contestant=data[i];
       row.querySelector("strong").textContent=contestant.full_name;
       row.querySelector("small").textContent=contestant.tribe||"Tribe not assigned";
+      const editButton=row.querySelector(".contestant-edit");
+      editButton.addEventListener("click",async()=>{
+        const updatedName=prompt("Update contestant name:",contestant.full_name);
+        if(updatedName===null)return;
+        const full_name=updatedName.trim();
+        if(!full_name){document.getElementById("contestantMessage").textContent="Contestant name cannot be blank.";return;}
+        if(full_name===contestant.full_name)return;
+        editButton.disabled=true;
+        document.getElementById("contestantMessage").textContent="Saving contestant name…";
+        const {error:updateError}=await db.from("contestants").update({full_name}).eq("id",contestant.id);
+        if(updateError){document.getElementById("contestantMessage").textContent=updateError.code==="23505"?"That contestant name is already in use for this season.":updateError.message;}
+        else{contestant.full_name=full_name;row.querySelector("strong").textContent=full_name;document.getElementById("contestantMessage").textContent="Contestant name updated to "+full_name+".";}
+        editButton.disabled=false;
+      });
       const statusSelect=row.querySelector("select");statusSelect.value=contestant.status;
       statusSelect.addEventListener("change",async()=>{
         statusSelect.disabled=true;
