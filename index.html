@@ -226,12 +226,12 @@
             </article>
             <article class="content-card admin-card bonus-admin-card">
               <div class="kicker">STEP 08 · BONUS PREDICTIONS</div><h3>Question manager</h3>
-              <p class="admin-copy">Create as many episode-specific questions as you like. Add one answer choice per line and set the points and lock deadline.</p>
+              <p class="admin-copy">Create as many episode-specific questions as you like. League members will type their own guesses. Set the points and optional lock deadline.</p>
               <form id="bonusQuestionForm" class="season-form">
                 <label for="bonusQuestionSeason">Season</label><select id="bonusQuestionSeason" required><option value="">Loading seasons…</option></select>
                 <label for="bonusQuestionEpisode">Episode</label><select id="bonusQuestionEpisode" required><option value="">Choose a season first</option></select>
                 <label for="bonusQuestionText">Question</label><input id="bonusQuestionText" type="text" maxlength="300" placeholder="Who will be voted out?" required>
-                <label for="bonusQuestionOptions">Answer choices (one per line)</label><textarea id="bonusQuestionOptions" rows="5" placeholder="Contestant A&#10;Contestant B&#10;Contestant C" required></textarea>
+                
                 <label for="bonusQuestionPoints">Points for a correct answer</label><input id="bonusQuestionPoints" type="number" min="1" max="100" value="5" required>
                 <label for="bonusQuestionCloses">Pick deadline (optional)</label><input id="bonusQuestionCloses" type="datetime-local">
                 <label class="league-update-publish"><input id="bonusQuestionPublished" type="checkbox" checked> Publish question when created</label>
@@ -242,13 +242,13 @@
               <div id="bonusAdminList" class="bonus-admin-list"><p class="admin-muted">Choose a season to view questions.</p></div>
             </article>
             <article class="content-card admin-card">
-              <div class="kicker">BEFORE YOU AWARD</div><h3>How scoring works</h3>
+              <div class="kicker">AFTER THE EPISODE</div><h3>Review and award predictions</h3>
               <ul class="invite-steps">
-                <li><span>01</span><div><strong>Choose the episode and contestant</strong><small>Scoring is attached to the correct episode and player.</small></div></li>
-                <li><span>02</span><div><strong>Review the receiving teams</strong><small>The preview lists every team whose roster includes that contestant.</small></div></li>
-                <li><span>03</span><div><strong>Confirm the award</strong><small>A separate ledger entry is created for each receiving team.</small></div></li>
+                <li><span>01</span><div><strong>Players enter their own guesses</strong><small>Each guess stays private until the question locks.</small></div></li>
+                <li><span>02</span><div><strong>Enter the correct answer</strong><small>After the episode, enter the correct contestant name in that question.</small></div></li>
+                <li><span>03</span><div><strong>Lock and award points</strong><small>The app matches guesses and adds points to the existing leaderboard.</small></div></li>
               </ul>
-              <p class="admin-muted">Avoid submitting the same event twice. The ledger preserves every award, including any future correction entries.</p>
+              <p class="admin-muted">Scoring locks the question and creates one score-ledger entry for each correct prediction. Double-check the answer before confirming.</p>
             </article>
           </div>
 
