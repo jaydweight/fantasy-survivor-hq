@@ -416,7 +416,33 @@
       head.append(title,meta);row.append(head);
       if(q.correct_answer){
         const result=document.createElement("p");result.className="bonus-result";result.textContent="Correct answer: "+q.correct_answer;row.append(result);
+        const scoredNote=document.createElement("small");scoredNote.className="bonus-pick-status";scoredNote.textContent="This question has been scored. Editing or deleting it is disabled to protect awarded leaderboard points.";row.append(scoredNote);
       }else{
+        const actions=document.createElement("div");actions.className="bonus-admin-actions";
+        const editButton=document.createElement("button");editButton.type="button";editButton.className="bonus-edit-button";editButton.textContent="EDIT QUESTION";
+        const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="bonus-delete-button";deleteButton.textContent="DELETE";
+        actions.append(editButton,deleteButton);row.append(actions);
+        editButton.addEventListener("click",async()=>{
+          const nextQuestion=prompt("Edit the bonus question:",q.question);
+          if(nextQuestion===null)return;
+          const cleanQuestion=nextQuestion.trim();
+          if(!cleanQuestion){alert("The question cannot be blank.");return;}
+          const pointsText=prompt("Point value:",String(q.points));
+          if(pointsText===null)return;
+          const nextPoints=Number(pointsText);
+          if(!Number.isInteger(nextPoints)||nextPoints<1){alert("Enter a positive whole-number point value.");return;}
+          editButton.disabled=true;
+          const {error:updateError}=await db.from("bonus_questions").update({question:cleanQuestion,points:nextPoints}).eq("id",q.id).is("correct_answer",null);
+          if(updateError){alert("Could not update the question: "+updateError.message);editButton.disabled=false;return;}
+          await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
+        });
+        deleteButton.addEventListener("click",async()=>{
+          if(!confirm("Delete this bonus question? All submitted guesses for it will also be removed. This cannot be undone."))return;
+          deleteButton.disabled=true;
+          const {error:deleteError}=await db.from("bonus_questions").delete().eq("id",q.id).is("correct_answer",null);
+          if(deleteError){alert("Could not delete the question: "+deleteError.message);deleteButton.disabled=false;return;}
+          await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
+        });
         const answerLabel=document.createElement("label");answerLabel.textContent="Correct answer";
         const answerInput=document.createElement("input");answerInput.type="text";answerInput.className="bonus-correct-input";answerInput.placeholder="Enter the correct answer";answerInput.maxLength=200;
         const scoreButton=document.createElement("button");scoreButton.type="button";scoreButton.className="gold-button bonus-save-button";scoreButton.textContent="LOCK & AWARD POINTS";
