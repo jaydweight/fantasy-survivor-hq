@@ -63,7 +63,11 @@
       <div class="content-wrap">
         <section class="commissioner-workspace" id="commissionerWorkspace" hidden>
           <div class="section-title-row admin-heading"><div><div class="kicker">LEAGUE CONTROL ROOM</div><h2>Commissioner tools</h2><p>Set up seasons and prepare the league for game day.</p></div><button class="admin-back" id="backToOverview" type="button"><i class="bi bi-arrow-left me-2"></i> BACK TO OVERVIEW</button></div>
-          <div class="admin-grid">
+          <nav class="commissioner-quick-nav" aria-label="Commissioner tools quick navigation">
+            <span class="commissioner-quick-nav-label">JUMP TO</span>
+            <a href="#admin-season">Season</a><a href="#admin-players">Players</a><a href="#admin-invitations">Invitations</a><a href="#admin-contestants">Contestants</a><a href="#admin-teams">Teams</a><a href="#admin-episodes">Episodes</a><a href="#admin-scoring">Scoring</a><a href="#admin-ledger">Score ledger</a><a href="#admin-bonus">Bonus predictions</a>
+          </nav>
+          <div class="admin-grid" id="admin-season">
             <article class="content-card admin-card">
               <div class="kicker">STEP 01 · FOUNDATION</div><h3>Season management</h3>
               <p class="admin-copy">Create and manage seasons. Your player accounts will carry forward from one season to the next.</p>
@@ -81,7 +85,7 @@
               <div id="seasonList" class="season-list"><p class="admin-muted">Loading seasons…</p></div>
             </article>
           </div>
-          <div class="admin-grid player-admin-grid">
+          <div class="admin-grid player-admin-grid" id="admin-players">
             <article class="content-card admin-card">
               <div class="kicker">STEP 02 · THE TRIBE</div><h3>Player management</h3>
               <p class="admin-copy">Build your permanent league roster. Account invitations and registration can be tracked separately.</p>
@@ -98,7 +102,7 @@
               <div id="playerList" class="player-list"><p class="admin-muted">Loading players…</p></div>
             </article>
           </div>
-          <div class="admin-grid invite-admin-grid">
+          <div class="admin-grid invite-admin-grid" id="admin-invitations">
             <article class="content-card admin-card invite-card">
               <div class="kicker">STEP 03 · GROW THE TRIBE</div><h3>Invite a league member</h3>
               <p class="admin-copy">Choose someone already on your roster, or add a new player as you prepare their invitation.</p>
@@ -125,7 +129,7 @@
               <p class="admin-muted">Only the commissioner can send invitations and manage roster assignments.</p>
             </article>
           </div>
-          <div class="admin-grid contestant-admin-grid">
+          <div class="admin-grid contestant-admin-grid" id="admin-contestants">
             <article class="content-card admin-card">
               <div class="kicker">STEP 04 · THE CAST</div><h3>Contestant management</h3>
               <p class="admin-copy">Add the cast once CBS announces the season. Each contestant belongs to a season and can be assigned to a tribe.</p>
@@ -143,7 +147,7 @@
               <div id="contestantList" class="contestant-list"><p class="admin-muted">Select a season to view contestants.</p></div>
             </article>
           </div>
-          <div class="admin-grid team-admin-grid">
+          <div class="admin-grid team-admin-grid" id="admin-teams">
             <article class="content-card admin-card">
               <div class="kicker">STEP 05 · BUILD THE TEAMS</div><h3>Team management</h3>
               <p class="admin-copy">Assign five contestants to each registered league member. Player rosters are locked; only the commissioner can make changes.</p>
@@ -167,7 +171,7 @@
               <div id="teamRosterSummary" class="team-roster-summary"><p class="admin-muted">Choose a season and player to load their roster.</p></div>
             </article>
           </div>
-          <div class="admin-grid episode-admin-grid">
+          <div class="admin-grid episode-admin-grid" id="admin-episodes">
             <article class="content-card admin-card">
               <div class="kicker">STEP 06 · THE EPISODES</div><h3>Episode management</h3>
               <p class="admin-copy">Create the episode schedule for a season. You can update the title, air date, and status as the season progresses.</p>
@@ -187,7 +191,7 @@
               <div id="episodeList" class="episode-list"><p class="admin-muted">Choose a season to view episodes.</p></div>
             </article>
           </div>
-          <div class="admin-grid scoring-admin-grid">
+          <div class="admin-grid scoring-admin-grid" id="admin-scoring">
             <article class="content-card admin-card">
               <div class="kicker">STEP 07 · THE SCOREBOARD</div><h3>Scoring management</h3>
               <p class="admin-copy">Record a contestant's performance. Every fantasy team with that contestant on its roster will receive the points.</p>
@@ -218,13 +222,13 @@
               <div id="scoringEventList" class="scoring-event-list"><p class="admin-muted">Choose a season to load its scoring rules.</p></div>
             </article>
           </div>
-          <div class="admin-grid score-ledger-grid">
+          <div class="admin-grid score-ledger-grid" id="admin-ledger">
             <article class="content-card admin-card">
               <div class="section-title-row"><div><div class="kicker">APPEND-ONLY HISTORY</div><h3>Recent score entries</h3></div><span class="archive-tag" id="scoreEntryCount">0 ENTRIES</span></div>
               <p class="admin-copy">Every award is recorded in the score ledger. If an award is incorrect, use Remove Points to add a reversal while preserving the original history.</p>
               <div id="scoreEntryList" class="score-entry-list"><p class="admin-muted">Choose a season to view its score history.</p></div>
             </article>
-            <article class="content-card admin-card bonus-admin-card">
+            <article class="content-card admin-card bonus-admin-card" id="admin-bonus">
               <div class="kicker">STEP 08 · BONUS PREDICTIONS</div><h3>Question manager</h3>
               <p class="admin-copy">Create as many episode-specific questions as you like. League members will type their own guesses. Set the points and optional lock deadline.</p>
               <form id="bonusQuestionForm" class="season-form">
