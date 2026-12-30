@@ -326,6 +326,43 @@
     });
   }
   document.querySelectorAll('.nav-link[href="#my-team"]').forEach(link=>link.addEventListener("click",loadMyTeam));
+  const publicContestantSeason=document.getElementById("publicContestantSeason");
+  const publicContestantList=document.getElementById("publicContestantList");
+  const publicContestantCount=document.getElementById("publicContestantCount");
+  async function loadPublicContestantSeasons(){
+    if(!publicContestantSeason)return;
+    const {data:seasons,error}=await db.from("seasons").select("id,season_number,title,status").order("season_number",{ascending:false});
+    if(error){publicContestantSeason.innerHTML='<option value="">Unable to load seasons</option>';publicContestantList.textContent=error.message;return;}
+    publicContestantSeason.innerHTML=(seasons||[]).map(s=>'<option value="'+s.id+'"></option>').join("");
+    [...publicContestantSeason.options].forEach((option,i)=>option.textContent=seasons[i].title||("Season "+seasons[i].season_number));
+    const preferred=(seasons||[]).find(s=>Number(s.season_number)===52)||(seasons||[]).find(s=>s.status==="active")||(seasons||[])[0];
+    if(preferred)publicContestantSeason.value=preferred.id;
+    await loadPublicContestants();
+  }
+  async function loadPublicContestants(){
+    if(!publicContestantSeason||!publicContestantList)return;
+    const seasonId=publicContestantSeason.value;
+    if(!seasonId){publicContestantCount.textContent="0 CONTESTANTS";publicContestantList.innerHTML='<p class="admin-muted">No season is available yet.</p>';return;}
+    publicContestantList.innerHTML='<p class="admin-muted">Loading the cast…</p>';
+    const {data,error}=await db.from("contestants").select("id,full_name,tribe,status").eq("season_id",seasonId).order("full_name");
+    if(error){publicContestantCount.textContent="CAST UNAVAILABLE";publicContestantList.innerHTML='<p class="admin-error"></p>';publicContestantList.querySelector("p").textContent=error.message;return;}
+    publicContestantCount.textContent=(data?.length||0)+" CONTESTANTS";
+    if(!data?.length){publicContestantList.innerHTML='<div class="empty-state"><strong>The cast has not been added yet.</strong><p>Once the commissioner enters the contestants, the full roster will appear here.</p></div>';return;}
+    publicContestantList.innerHTML="";
+    const statusLabel=status=>({active:"Active",eliminated:"Eliminated",winner:"Winner"})[status]||"Status unknown";
+    (data||[]).forEach(contestant=>{
+      const row=document.createElement("article");row.className="public-contestant-row";
+      const info=document.createElement("div");info.className="public-contestant-info";
+      const name=document.createElement("strong");name.textContent=contestant.full_name;
+      const tribe=document.createElement("small");tribe.textContent=contestant.tribe||"Tribe not assigned";
+      info.append(name,tribe);
+      const status=document.createElement("span");status.className="public-contestant-status status-"+(contestant.status||"unknown");status.textContent=statusLabel(contestant.status);
+      row.append(info,status);publicContestantList.appendChild(row);
+    });
+  }
+  publicContestantSeason?.addEventListener("change",loadPublicContestants);
+  document.querySelectorAll('.nav-link[href="#contestants"],.quick-link[href="#contestants"]').forEach(link=>link.addEventListener("click",loadPublicContestants));
+  loadPublicContestantSeasons();
   async function loadSeasons(){
     const list=document.getElementById("seasonList");list.innerHTML='<p class="admin-muted">Loading seasons…</p>';
     const {data,error}=await db.from("seasons").select("id, season_number, title, status, created_at").order("season_number",{ascending:false});
