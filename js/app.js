@@ -403,7 +403,7 @@
   async function loadBonusAdminQuestions(){
     if(!bonusAdminList||!bonusQuestionSeason?.value)return;
     const seasonId=bonusQuestionSeason.value;
-    const {data,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_option_id,episodes(episode_number)").eq("season_id",seasonId).order("created_at",{ascending:false});
+    const {data,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_option_id,correct_answer,episodes(episode_number)").eq("season_id",seasonId).order("created_at",{ascending:false});
     if(error){bonusAdminList.textContent=error.message;return;}
     bonusAdminCount.textContent=(data?.length||0)+" QUESTIONS";
     if(!data?.length){bonusAdminList.innerHTML='<p class="admin-muted">No bonus questions yet. Create the first one above.</p>';return;}
@@ -414,8 +414,26 @@
       const title=document.createElement("strong");title.textContent=q.question;
       const meta=document.createElement("small");meta.textContent="Episode "+(q.episodes?.episode_number??"—")+" · "+q.points+" points · "+(bonusIsLocked(q)?"Locked":"Open")+(q.published?" · Published":" · Draft");
       head.append(title,meta);row.append(head);
-      const {data:opts}=await db.from("bonus_question_options").select("id,option_text").eq("question_id",q.id).order("sort_order");
-      const choices=document.createElement("small");choices.className="bonus-choice-summary";choices.textContent=(opts||[]).map(o=>o.option_text).join(" · ");row.append(choices);
+      if(q.correct_answer){
+        const result=document.createElement("p");result.className="bonus-result";result.textContent="Correct answer: "+q.correct_answer;row.append(result);
+      }else{
+        const answerLabel=document.createElement("label");answerLabel.textContent="Correct answer";
+        const answerInput=document.createElement("input");answerInput.type="text";answerInput.className="bonus-correct-input";answerInput.placeholder="Enter the correct contestant name";answerInput.maxLength=200;
+        const scoreButton=document.createElement("button");scoreButton.type="button";scoreButton.className="gold-button bonus-save-button";scoreButton.textContent="LOCK & AWARD POINTS";
+        const status=document.createElement("small");status.className="bonus-pick-status";status.textContent="Enter the correct answer after the episode, then award points.";
+        scoreButton.addEventListener("click",async()=>{
+          const answer=answerInput.value.trim();
+          if(!answer){status.textContent="Enter the correct answer first.";return;}
+          if(!confirm("Lock this question and award "+q.points+" points to every matching pick? This cannot be undone from here."))return;
+          scoreButton.disabled=true;status.textContent="Scoring predictions…";
+          const {data:awarded,error:awardError}=await db.rpc("award_bonus_question",{p_question_id:q.id,p_correct_answer:answer});
+          if(awardError){status.textContent=awardError.message;scoreButton.disabled=false;return;}
+          status.textContent="Question scored. "+awarded+" correct prediction(s) awarded.";
+          await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
+          if(typeof loadLeaderboard==="function")await loadLeaderboard();
+        });
+        row.append(answerLabel,answerInput,scoreButton,status);
+      }
       bonusAdminList.appendChild(row);
     }
   }
@@ -424,17 +442,13 @@
     event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');
     const season_id=bonusQuestionSeason.value,episode_id=bonusQuestionEpisode.value,question=document.getElementById("bonusQuestionText").value.trim();
     const points=Number(document.getElementById("bonusQuestionPoints").value),published=document.getElementById("bonusQuestionPublished").checked;
-    const options=[...new Set(document.getElementById("bonusQuestionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean))];
     const closesRaw=document.getElementById("bonusQuestionCloses").value;
-    if(!season_id||!episode_id||!question||options.length<2||!Number.isInteger(points)||points<1){bonusQuestionMessage.textContent="Choose a season and episode, enter a question, at least two different choices, and a positive whole-number point value.";return;}
+    if(!season_id||!episode_id||!question||!Number.isInteger(points)||points<1){bonusQuestionMessage.textContent="Choose a season and episode, enter a question, and assign a positive whole-number point value.";return;}
     button.disabled=true;bonusQuestionMessage.textContent="Creating question…";
-    const {data:q,error}=await db.from("bonus_questions").insert({season_id,episode_id,question,answer_type:"multiple_choice",points,closes_at:closesRaw?new Date(closesRaw).toISOString():null,published,is_locked:false}).select("id").single();
+    const {error}=await db.from("bonus_questions").insert({season_id,episode_id,question,answer_type:"text",points,closes_at:closesRaw?new Date(closesRaw).toISOString():null,published,is_locked:false});
     if(error){bonusQuestionMessage.textContent=error.message;button.disabled=false;return;}
-    const rows=options.map((option_text,sort_order)=>({question_id:q.id,option_text,sort_order}));
-    const {error:optionError}=await db.from("bonus_question_options").insert(rows);
-    if(optionError){await db.from("bonus_questions").delete().eq("id",q.id);bonusQuestionMessage.textContent="Question could not be completed; it was rolled back. "+optionError.message;button.disabled=false;return;}
-    bonusQuestionMessage.textContent="Question created with "+options.length+" answer choices.";
-    document.getElementById("bonusQuestionText").value="";document.getElementById("bonusQuestionOptions").value="";
+    bonusQuestionMessage.textContent="Bonus question created.";
+    document.getElementById("bonusQuestionText").value="";
     await loadBonusAdminQuestions();await loadBonusPlayerQuestions();button.disabled=false;
   });
   async function loadBonusPlayerSeasons(){
@@ -451,11 +465,11 @@
     const {data:{user}}=await db.auth.getUser();
     if(!user){bonusPlayerCount.textContent="SIGN IN REQUIRED";bonusPlayerList.innerHTML='<p class="admin-muted">Sign in to make and track your predictions.</p>';return;}
     const seasonId=bonusPlayerSeason.value;
-    const {data:questions,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_option_id,episodes(episode_number)").eq("season_id",seasonId).eq("published",true).order("created_at");
+    const {data:questions,error}=await db.from("bonus_questions").select("id,episode_id,question,points,closes_at,published,is_locked,correct_answer,episodes(episode_number)").eq("season_id",seasonId).eq("published",true).order("created_at");
     if(error){bonusPlayerList.textContent=error.message;return;}
     bonusPlayerCount.textContent=(questions?.length||0)+" QUESTIONS";
     if(!questions?.length){bonusPlayerList.innerHTML='<p class="admin-muted">The commissioner has not published any bonus questions yet.</p>';return;}
-    const {data:predictions}=await db.from("bonus_predictions").select("id,question_id,selected_option_id").eq("profile_id",user.id);
+    const {data:predictions}=await db.from("bonus_predictions").select("id,question_id,answer_text").eq("profile_id",user.id);
     const predictionMap=new Map((predictions||[]).map(p=>[p.question_id,p]));
     bonusPlayerList.innerHTML="";
     for(const q of questions){
@@ -464,30 +478,27 @@
       const title=document.createElement("strong");title.textContent=q.question;
       const meta=document.createElement("small");meta.textContent="Episode "+(q.episodes?.episode_number??"—")+" · "+q.points+" points · "+(locked?"Picks locked":"Closes "+bonusDateLabel(q.closes_at));
       heading.append(title,meta);card.append(heading);
-      const {data:options,error:optionError}=await db.from("bonus_question_options").select("id,option_text").eq("question_id",q.id).order("sort_order");
-      if(optionError){const note=document.createElement("p");note.textContent=optionError.message;card.append(note);bonusPlayerList.appendChild(card);continue;}
       const existing=predictionMap.get(q.id);
       if(locked){
-        const choice=options?.find(o=>o.id===existing?.selected_option_id);
         const result=document.createElement("p");result.className="bonus-result";
-        result.textContent=existing?"Your pick: "+(choice?.option_text||"Submitted answer")+(q.correct_option_id?(existing.selected_option_id===q.correct_option_id?" · Correct!":" · Not quite"):""):"You did not submit a pick.";
+        const norm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+        result.textContent=existing?"Your pick: "+(existing.answer_text||"No answer")+(q.correct_answer?(norm(existing.answer_text)===norm(q.correct_answer)?" · Correct!":" · Not quite"):""):"You did not submit a pick.";
         card.append(result);
-        if(q.correct_option_id){const correct=options?.find(o=>o.id===q.correct_option_id);const answer=document.createElement("small");answer.className="bonus-correct-answer";answer.textContent="Correct answer: "+(correct?.option_text||"");card.append(answer);}
+        if(q.correct_answer){const answer=document.createElement("small");answer.className="bonus-correct-answer";answer.textContent="Correct answer: "+q.correct_answer;card.append(answer);}
       }else{
-        const select=document.createElement("select");select.className="bonus-pick-select";
-        const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose your answer";select.appendChild(placeholder);
-        (options||[]).forEach(o=>{const opt=document.createElement("option");opt.value=o.id;opt.textContent=o.option_text;select.appendChild(opt);});
-        if(existing)select.value=existing.selected_option_id;
-        const save=document.createElement("button");save.type="button";save.className="gold-button bonus-save-button";save.textContent=existing?"UPDATE MY PICK":"SAVE MY PICK";
-        const status=document.createElement("small");status.className="bonus-pick-status";status.textContent=existing?"Your pick is saved. You can change it until the deadline.":"Your pick will remain private until the question locks.";
+        const input=document.createElement("input");input.type="text";input.maxLength=200;input.className="bonus-pick-select";input.placeholder="Type your guess (contestant name)";input.value=existing?.answer_text||"";
+        const save=document.createElement("button");save.type="button";save.className="gold-button bonus-save-button";save.textContent=existing?"UPDATE MY GUESS":"SAVE MY GUESS";
+        const status=document.createElement("small");status.className="bonus-pick-status";status.textContent=existing?"Your guess is saved. You can change it until the deadline.":"Your guess will remain private until the question locks.";
         save.addEventListener("click",async()=>{
-          if(!select.value){status.textContent="Choose an answer first.";return;}
-          save.disabled=true;status.textContent="Saving your pick…";
-          const {error:saveError}=await db.from("bonus_predictions").upsert({question_id:q.id,profile_id:user.id,selected_option_id:select.value},{onConflict:"question_id,profile_id"});
-          if(saveError){status.textContent=saveError.message;}else{status.textContent="Pick saved. You can change it until the question locks.";await loadBonusPlayerQuestions();}
-          save.disabled=false;
+          const answer_text=input.value.trim();
+          if(!answer_text){status.textContent="Enter your guess first.";return;}
+          save.disabled=true;status.textContent="Saving your guess…";
+          const {error:saveError}=await db.from("bonus_predictions").upsert({question_id:q.id,profile_id:user.id,answer_text,selected_option_id:null},{onConflict:"question_id,profile_id"});
+          if(saveError){status.textContent=saveError.message;save.disabled=false;return;}
+          status.textContent="Guess saved. You can change it until the question locks.";
+          await loadBonusPlayerQuestions();
         });
-        card.append(select,save,status);
+        card.append(input,save,status);
       }
       bonusPlayerList.appendChild(card);
     }
