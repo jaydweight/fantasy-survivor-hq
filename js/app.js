@@ -416,12 +416,12 @@
       head.append(title,meta);row.append(head);
       if(q.correct_answer){
         const result=document.createElement("p");result.className="bonus-result";result.textContent="Correct answer: "+q.correct_answer;row.append(result);
-        const scoredNote=document.createElement("small");scoredNote.className="bonus-pick-status";scoredNote.textContent="This question has been scored. Editing or deleting it is disabled to protect awarded leaderboard points.";row.append(scoredNote);
-      }else{
-        const actions=document.createElement("div");actions.className="bonus-admin-actions";
+        const scoredNote=document.createElement("small");scoredNote.className="bonus-pick-status";scoredNote.textContent="This question has been scored. Deleting it will also remove its bonus points from the leaderboard.";row.append(scoredNote);
+      }
+      const actions=document.createElement("div");actions.className="bonus-admin-actions";
+      if(!q.correct_answer){
         const editButton=document.createElement("button");editButton.type="button";editButton.className="bonus-edit-button";editButton.textContent="EDIT QUESTION";
-        const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="bonus-delete-button";deleteButton.textContent="DELETE";
-        actions.append(editButton,deleteButton);row.append(actions);
+        actions.append(editButton);
         editButton.addEventListener("click",async()=>{
           const nextQuestion=prompt("Edit the bonus question:",q.question);
           if(nextQuestion===null)return;
@@ -436,13 +436,22 @@
           if(updateError){alert("Could not update the question: "+updateError.message);editButton.disabled=false;return;}
           await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
         });
-        deleteButton.addEventListener("click",async()=>{
-          if(!confirm("Delete this bonus question? All submitted guesses for it will also be removed. This cannot be undone."))return;
-          deleteButton.disabled=true;
-          const {error:deleteError}=await db.from("bonus_questions").delete().eq("id",q.id).is("correct_answer",null);
-          if(deleteError){alert("Could not delete the question: "+deleteError.message);deleteButton.disabled=false;return;}
-          await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
-        });
+      }
+      const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="bonus-delete-button";deleteButton.textContent=q.correct_answer?"DELETE QUESTION & REVERSE POINTS":"DELETE";
+      actions.append(deleteButton);row.append(actions);
+      deleteButton.addEventListener("click",async()=>{
+        const warning=q.correct_answer
+          ?"This question has already been scored. Deleting it will permanently remove its submitted guesses, bonus award records, and the exact bonus score entries created for this question. Other scoring entries will not be affected. Continue?"
+          :"Delete this bonus question and all submitted guesses? This cannot be undone.";
+        if(!confirm(warning))return;
+        deleteButton.disabled=true;
+        const {data:removed,error:deleteError}=await db.rpc("delete_bonus_question",{p_question_id:q.id});
+        if(deleteError){alert("Could not delete the question: "+deleteError.message);deleteButton.disabled=false;return;}
+        alert("Question deleted. "+(removed??0)+" bonus award(s) and their leaderboard points removed.");
+        await loadBonusAdminQuestions();await loadBonusPlayerQuestions();
+        if(typeof loadLeaderboard==="function")await loadLeaderboard();
+      });
+      if(!q.correct_answer){
         const answerLabel=document.createElement("label");answerLabel.textContent="Correct answer";
         const answerInput=document.createElement("input");answerInput.type="text";answerInput.className="bonus-correct-input";answerInput.placeholder="Enter the correct answer";answerInput.maxLength=200;
         const scoreButton=document.createElement("button");scoreButton.type="button";scoreButton.className="gold-button bonus-save-button";scoreButton.textContent="LOCK & AWARD POINTS";
