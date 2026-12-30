@@ -224,6 +224,23 @@
               <p class="admin-copy">Every award is recorded in the score ledger. If an award is incorrect, use Remove Points to add a reversal while preserving the original history.</p>
               <div id="scoreEntryList" class="score-entry-list"><p class="admin-muted">Choose a season to view its score history.</p></div>
             </article>
+            <article class="content-card admin-card bonus-admin-card">
+              <div class="kicker">STEP 08 · BONUS PREDICTIONS</div><h3>Question manager</h3>
+              <p class="admin-copy">Create as many episode-specific questions as you like. Add one answer choice per line and set the points and lock deadline.</p>
+              <form id="bonusQuestionForm" class="season-form">
+                <label for="bonusQuestionSeason">Season</label><select id="bonusQuestionSeason" required><option value="">Loading seasons…</option></select>
+                <label for="bonusQuestionEpisode">Episode</label><select id="bonusQuestionEpisode" required><option value="">Choose a season first</option></select>
+                <label for="bonusQuestionText">Question</label><input id="bonusQuestionText" type="text" maxlength="300" placeholder="Who will be voted out?" required>
+                <label for="bonusQuestionOptions">Answer choices (one per line)</label><textarea id="bonusQuestionOptions" rows="5" placeholder="Contestant A&#10;Contestant B&#10;Contestant C" required></textarea>
+                <label for="bonusQuestionPoints">Points for a correct answer</label><input id="bonusQuestionPoints" type="number" min="1" max="100" value="5" required>
+                <label for="bonusQuestionCloses">Pick deadline (optional)</label><input id="bonusQuestionCloses" type="datetime-local">
+                <label class="league-update-publish"><input id="bonusQuestionPublished" type="checkbox" checked> Publish question when created</label>
+                <button class="gold-button admin-submit" type="submit">CREATE BONUS QUESTION <i class="bi bi-plus-lg ms-2"></i></button>
+                <p class="admin-message" id="bonusQuestionMessage" role="status"></p>
+              </form>
+              <div class="section-title-row bonus-admin-list-heading"><h4>Questions for this season</h4><span class="archive-tag" id="bonusAdminCount">0 QUESTIONS</span></div>
+              <div id="bonusAdminList" class="bonus-admin-list"><p class="admin-muted">Choose a season to view questions.</p></div>
+            </article>
             <article class="content-card admin-card">
               <div class="kicker">BEFORE YOU AWARD</div><h3>How scoring works</h3>
               <ul class="invite-steps">
@@ -306,6 +323,14 @@
             <select id="publicContestantSeason" class="leaderboard-season-select"><option value="">Loading seasons…</option></select>
           </div>
           <div id="publicContestantList" class="public-contestant-list"><p class="admin-muted">Loading contestants…</p></div>
+        </section>
+        <section class="content-card bonus-predictions-section" id="predictions">
+          <div class="section-title-row"><div><div class="kicker">MAKE YOUR MOVE</div><h3>Bonus predictions</h3></div><span class="archive-tag" id="bonusPlayerCount">LOADING QUESTIONS</span></div>
+          <p class="admin-copy">Trust your Survivor instincts. Submit one answer per question before the deadline. Picks stay private until the question locks.</p>
+          <div class="public-contestant-toolbar">
+            <label for="bonusPlayerSeason">SEASON</label><select id="bonusPlayerSeason" class="leaderboard-season-select"><option value="">Loading seasons…</option></select>
+          </div>
+          <div id="bonusPlayerList" class="bonus-player-list"><p class="admin-muted">Sign in to view and submit your predictions.</p></div>
         </section>
         <section class="quick-links" id="quick-links">
           <div class="quick-heading"><div class="kicker">CHOOSE YOUR NEXT MOVE</div><h3>Make your play.</h3></div>
