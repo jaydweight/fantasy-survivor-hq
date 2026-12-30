@@ -363,9 +363,13 @@
   publicContestantSeason?.addEventListener("change",loadPublicContestants);
   document.querySelectorAll('.nav-link[href="#contestants"],.quick-link[href="#contestants"]').forEach(link=>link.addEventListener("click",event=>{
     event.preventDefault();
+    showOverview();
     closeMenu();
     const section=document.getElementById("contestants");
-    if(section){section.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#contestants");}
+    if(section){
+      location.hash="contestants";
+      requestAnimationFrame(()=>section.scrollIntoView({behavior:"smooth",block:"start"}));
+    }
     loadPublicContestants();
   }));
   loadPublicContestantSeasons();
