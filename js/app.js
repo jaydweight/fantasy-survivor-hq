@@ -352,12 +352,14 @@
     const statusLabel=status=>({active:"Active",eliminated:"Eliminated",winner:"Winner"})[status]||"Status unknown";
     (data||[]).forEach(contestant=>{
       const row=document.createElement("article");row.className="public-contestant-row";
+      const photo=document.createElement("div");photo.className="public-contestant-photo-placeholder";photo.setAttribute("aria-label","Contestant photo coming soon");
+      const photoIcon=document.createElement("i");photoIcon.className="bi bi-person";photoIcon.setAttribute("aria-hidden","true");photo.appendChild(photoIcon);
       const info=document.createElement("div");info.className="public-contestant-info";
       const name=document.createElement("strong");name.textContent=contestant.full_name;
       const tribe=document.createElement("small");tribe.textContent=contestant.tribe||"Tribe not assigned";
       info.append(name,tribe);
       const status=document.createElement("span");status.className="public-contestant-status status-"+(contestant.status||"unknown");status.textContent=statusLabel(contestant.status);
-      row.append(info,status);publicContestantList.appendChild(row);
+      row.append(photo,info,status);publicContestantList.appendChild(row);
     });
   }
   publicContestantSeason?.addEventListener("change",loadPublicContestants);
