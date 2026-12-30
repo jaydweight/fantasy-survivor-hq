@@ -418,7 +418,7 @@
         const result=document.createElement("p");result.className="bonus-result";result.textContent="Correct answer: "+q.correct_answer;row.append(result);
       }else{
         const answerLabel=document.createElement("label");answerLabel.textContent="Correct answer";
-        const answerInput=document.createElement("input");answerInput.type="text";answerInput.className="bonus-correct-input";answerInput.placeholder="Enter the correct contestant name";answerInput.maxLength=200;
+        const answerInput=document.createElement("input");answerInput.type="text";answerInput.className="bonus-correct-input";answerInput.placeholder="Enter the correct answer";answerInput.maxLength=200;
         const scoreButton=document.createElement("button");scoreButton.type="button";scoreButton.className="gold-button bonus-save-button";scoreButton.textContent="LOCK & AWARD POINTS";
         const status=document.createElement("small");status.className="bonus-pick-status";status.textContent="Enter the correct answer after the episode, then award points.";
         scoreButton.addEventListener("click",async()=>{
