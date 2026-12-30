@@ -146,3 +146,10 @@
 .bonus-correct-input{width:100%;min-height:42px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#0f1812;color:var(--cream);font:12px var(--font-body)}
 .bonus-admin-row>label{display:block;margin-top:12px;color:var(--muted);font-size:10px;font-weight:600}
 .bonus-pick-select{background:#0f1812!important;color:var(--cream)!important;border-color:var(--line)!important}
+
+
+.bonus-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bonus-edit-button,.bonus-delete-button{border:1px solid var(--line);border-radius:7px;padding:9px 13px;font:600 10px var(--font-body);letter-spacing:.06em;cursor:pointer}
+.bonus-edit-button{background:#17231c;color:#f4f0e6}
+.bonus-delete-button{background:transparent;color:#a33b32;border-color:#c98b84}
+.bonus-edit-button:disabled,.bonus-delete-button:disabled{opacity:.55;cursor:wait}
