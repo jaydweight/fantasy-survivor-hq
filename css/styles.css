@@ -121,3 +121,24 @@
 .public-contestant-status.status-eliminated{border-color:rgba(214,104,82,.3);color:#e18b78}
 .public-contestant-status.status-winner{border-color:rgba(213,173,91,.35);color:var(--gold-bright)}
 @media(max-width:600px){.public-contestant-list{grid-template-columns:1fr}.public-contestant-toolbar{align-items:flex-start;flex-direction:column}.public-contestant-toolbar .leaderboard-season-select{max-width:none;width:100%}}
+
+
+/* Bonus Predictions */
+.bonus-admin-card,.bonus-predictions-section{scroll-margin-top:24px}
+.bonus-admin-list,.bonus-player-list{display:grid;gap:12px;margin-top:18px}
+.bonus-admin-list-heading{margin-top:24px;align-items:center}
+.bonus-admin-list-heading h4{margin:0;font-size:1rem}
+.bonus-admin-row,.bonus-player-card{padding:16px;border:1px solid var(--line,#e7e2d8);border-radius:12px;background:var(--card,#fff)}
+.bonus-admin-row-head,.bonus-player-heading{display:flex;flex-direction:column;gap:6px}
+.bonus-admin-row-head strong,.bonus-player-heading strong{font-weight:700}
+.bonus-admin-row-head small,.bonus-choice-summary,.bonus-player-heading small,.bonus-pick-status,.bonus-result,.bonus-correct-answer{color:var(--muted,#777);font-size:.86rem}
+.bonus-choice-summary{display:block;margin-top:10px;line-height:1.6}
+.bonus-player-section{margin-top:20px}
+.bonus-player-card{display:grid;gap:12px}
+.bonus-pick-select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;color:inherit}
+.bonus-save-button{justify-self:start;padding:10px 16px}
+.bonus-pick-status{display:block}
+.bonus-result{margin:0;font-weight:600}
+.bonus-correct-answer{display:block;color:var(--success,#397b52);font-weight:700}
+.bonus-admin-card textarea{resize:vertical}
+@media(max-width:640px){.bonus-admin-row,.bonus-player-card{padding:13px}.bonus-save-button{width:100%}}
