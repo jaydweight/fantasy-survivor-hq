@@ -153,3 +153,12 @@
 .bonus-edit-button{background:#17231c;color:#f4f0e6}
 .bonus-delete-button{background:transparent;color:#a33b32;border-color:#c98b84}
 .bonus-edit-button:disabled,.bonus-delete-button:disabled{opacity:.55;cursor:wait}
+
+
+/* Commissioner tools quick navigation */
+.commissioner-quick-nav{position:sticky;top:10px;z-index:20;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:12px;margin:0 0 18px;border:1px solid var(--line);border-radius:8px;background:rgba(16,25,20,.96);backdrop-filter:blur(12px)}
+.commissioner-quick-nav-label{color:var(--gold);font-size:9px;font-weight:700;letter-spacing:1.1px;margin:0 5px 0 2px}
+.commissioner-quick-nav a{display:inline-flex;align-items:center;min-height:32px;padding:7px 10px;border:1px solid rgba(213,173,91,.2);border-radius:5px;color:var(--cream);font-size:10px;font-weight:600;text-decoration:none;transition:background .2s,border-color .2s}
+.commissioner-quick-nav a:hover,.commissioner-quick-nav a:focus{color:var(--gold-bright);border-color:var(--gold);background:rgba(213,173,91,.1)}
+#admin-season,#admin-players,#admin-invitations,#admin-contestants,#admin-teams,#admin-episodes,#admin-scoring,#admin-ledger,#admin-bonus{scroll-margin-top:90px}
+@media(max-width:640px){.commissioner-quick-nav{position:relative;top:auto;gap:6px;padding:10px}.commissioner-quick-nav-label{width:100%;margin-bottom:2px}.commissioner-quick-nav a{flex:1 1 calc(33.333% - 6px);justify-content:center;text-align:center;padding:8px 5px;font-size:9px}}
