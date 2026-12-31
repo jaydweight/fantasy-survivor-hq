@@ -183,3 +183,22 @@
 .leaderboard-contestant-photo{width:40px;height:40px;flex:0 0 40px;border-radius:5px;font-size:18px}
 .leaderboard-contestant-name{min-width:0;flex:1;display:flex;align-items:center}
 .leaderboard-contestant-name strong{overflow-wrap:anywhere}
+
+/* Signed-in account dropdown */
+.account-menu-wrap{position:relative}
+.sign-in-button{display:inline-flex;align-items:center;gap:9px}
+.account-menu-user-icon{font-size:14px;letter-spacing:0}
+.account-menu-chevron{font-size:9px;opacity:.75}
+.account-dropdown{position:absolute;right:0;top:calc(100% + 9px);z-index:1000;width:205px;padding:7px;border:1px solid rgba(213,173,91,.3);border-radius:7px;background:#17231c;box-shadow:0 12px 30px rgba(0,0,0,.38)}
+.account-dropdown[hidden]{display:none}
+.account-dropdown button{width:100%;display:flex;align-items:center;gap:11px;padding:10px;border:0;border-radius:4px;background:transparent;color:var(--cream);text-align:left;font:500 11px var(--font-body);cursor:pointer}
+.account-dropdown button:hover,.account-dropdown button:focus{background:rgba(213,173,91,.1);color:var(--gold-bright)}
+.account-dropdown button i{width:15px;color:var(--gold)}
+.account-dropdown .account-logout{color:#e18b78}
+.account-dropdown .account-logout i{color:#e18b78}
+.account-dropdown-divider{height:1px;margin:5px 4px;background:var(--line)}
+.account-details{margin:18px 0 4px;padding:14px;border:1px solid var(--line);border-radius:6px;background:#111b14}
+.account-details h3{font:500 20px var(--font-display);color:var(--gold-bright);margin:0 0 14px}
+.account-details p{font-size:12px;color:var(--cream);overflow-wrap:anywhere;margin:8px 0}
+.account-details p strong{display:inline-block;min-width:85px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+@media(max-width:540px){.topbar-actions{gap:10px}.account-dropdown{width:195px}.sign-in-button{padding:9px 11px}}
