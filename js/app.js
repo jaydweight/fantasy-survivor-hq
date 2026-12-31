@@ -59,11 +59,36 @@
       overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Manage your personal information and password.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
     }
     if(action==="notifications"&&signedInAccount){
-      const detail=overlay.querySelector(".account-details");
-      detail.innerHTML=`<div class="account-notifications-section"><p class="account-coming-soon">Notification preferences are coming soon. You will be able to choose which league updates you receive by email.</p><label class="account-notification-option"><span><strong>Weekly Score Updates</strong><small>Receive an email when the weekly scores and leaderboard have been updated.</small></span><input type="checkbox" disabled aria-label="Weekly score update emails (coming soon)"></label></div>`;
+      const detail=overlay.querySelector(".account-details"),message=overlay.querySelector(".auth-message");
+      const {data:{user},error:userError}=await db.auth.getUser();
+      if(userError||!user){msg.textContent="Please sign in again to manage notification preferences.";open();return;}
       overlay.querySelector("#authTitle").textContent="Notification Preferences";
-      overlay.querySelector(".auth-intro").textContent="Choose how Fantasy Survivor HQ keeps you up to date.";
-      form.hidden=true;reset.hidden=true;detail.hidden=false;open();
+      overlay.querySelector(".auth-intro").textContent="Choose which league emails you'd like to receive.";
+      form.hidden=true;reset.hidden=true;detail.hidden=false;detail.innerHTML='<div class="account-notifications-section"><p class="account-coming-soon">Email notifications are being set up. Your choices will be saved now and used when email delivery is enabled.</p><div class="notification-preference-list"><p class="notification-preference-loading">Loading your preferences…</p></div></div>';
+      message.textContent="";open();
+      const preferences=[
+        ["weekly_score_updates","Weekly scores and leaderboard","Receive an email when the commissioner publishes weekly scores."],
+        ["bonus_question_published","New bonus questions","Know when a new bonus prediction question is available."],
+        ["bonus_deadline_reminders","Bonus prediction reminders","Receive a reminder before a bonus question deadline if you haven't submitted a prediction."],
+        ["bonus_points_awarded","Bonus points awarded","Get an email when bonus prediction points are added to your team."],
+        ["league_announcements","League announcements","Receive league news and announcements from the commissioner."]
+      ];
+      let {data:settings,error}=await db.from("notification_preferences").select("*").eq("profile_id",user.id).maybeSingle();
+      if(error){detail.querySelector(".notification-preference-list").innerHTML='<p class="notification-preference-loading">Unable to load preferences: '+error.message+'</p>';return;}
+      if(!settings){
+        const created=await db.from("notification_preferences").insert({profile_id:user.id}).select("*").single();
+        settings=created.data;error=created.error;
+      }
+      if(error||!settings){detail.querySelector(".notification-preference-list").innerHTML='<p class="notification-preference-loading">Unable to load preferences: '+(error?.message||"Please try again.")+'</p>';return;}
+      const list=detail.querySelector(".notification-preference-list");
+      list.innerHTML=preferences.map(([key,title,description])=>'<label class="account-notification-option"><span><strong>'+title+'</strong><small>'+description+'</small></span><input type="checkbox" data-notification-pref="'+key+'" aria-label="'+title+'"></label>').join("");
+      preferences.forEach(([key])=>{const input=list.querySelector('[data-notification-pref="'+key+'"]');input.checked=Boolean(settings[key]);input.addEventListener("change",async()=>{
+        const desired=input.checked;input.disabled=true;message.textContent="Saving preference…";
+        const result=await db.from("notification_preferences").update({[key]:desired,updated_at:new Date().toISOString()}).eq("profile_id",user.id);
+        if(result.error){input.checked=!desired;message.textContent="Could not save that preference: "+result.error.message;}
+        else{message.textContent="Preference saved.";}
+        input.disabled=false;
+      });});
     }
   });
   if(!window.supabase?.createClient){console.error("Supabase library did not load.");return;}
