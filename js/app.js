@@ -19,15 +19,48 @@
     if(action==="team"){document.getElementById("my-team")?.scrollIntoView({behavior:"smooth",block:"start"});}
     if(action==="details"&&signedInAccount){
       const detail=overlay.querySelector(".account-details");
-      detail.innerHTML="";
-      const heading=document.createElement("h3");heading.textContent="My Account";
-      const name=document.createElement("p");name.innerHTML="<strong>Name</strong>";name.append(document.createTextNode(" "+signedInAccount.name));
-      const email=document.createElement("p");email.innerHTML="<strong>Email</strong>";email.append(document.createTextNode(" "+signedInAccount.email));
-      const role=document.createElement("p");role.innerHTML="<strong>League role</strong>";role.append(document.createTextNode(" "+(signedInAccount.role==="commissioner"?"Commissioner":"League member")));
-      detail.append(heading,name,email,role);overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Your Fantasy Survivor HQ account details.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
-    }
-    if(action==="settings"&&signedInAccount){
-      overlay.querySelector("#authTitle").textContent="Account Settings";overlay.querySelector(".auth-intro").textContent="We'll email you a secure link to reset your password.";form.hidden=false;overlay.querySelector(".account-details").hidden=true;reset.hidden=false;overlay.querySelector("#authEmail").value=signedInAccount.email;pass.value="";msg.textContent="";open();reset.click();
+      detail.innerHTML=`
+        <div class="account-section-heading"><h3>Personal Information</h3><button class="account-edit-button" type="button" aria-label="Edit personal information"><i class="bi bi-pencil"></i> EDIT</button></div>
+        <form class="account-profile-form">
+          <label for="accountDisplayName">Name</label><input id="accountDisplayName" type="text" maxlength="80" required disabled>
+          <label for="accountEmailAddress">Email address</label><input id="accountEmailAddress" type="email" required disabled>
+          <div class="account-edit-actions" hidden><button class="gold-button account-save-button" type="submit">SAVE CHANGES</button><button class="account-cancel-button" type="button">CANCEL</button></div>
+        </form>
+        <div class="account-password-section"><h4>Password</h4><button class="account-password-link" type="button">Update password</button><p>We'll send a secure password-reset link to your registered email address.</p></div>
+        <div class="account-notifications-section"><h4>Notification Preferences</h4><p>Choose which league updates you'd like to receive by email.</p>
+          <label class="account-notification-option"><span><strong>Weekly Score Updates</strong><small>Receive an email when the weekly scores and leaderboard have been updated.</small></span><input type="checkbox" disabled aria-label="Weekly score update emails (coming soon)"></label>
+          <p class="account-coming-soon">Notification preferences are coming soon.</p>
+        </div>
+        <p class="account-role-line"><strong>League role:</strong> ${signedInAccount.role==="commissioner"?"Commissioner":"League member"}</p>`;
+      const nameInput=detail.querySelector("#accountDisplayName"),emailInput=detail.querySelector("#accountEmailAddress"),edit=detail.querySelector(".account-edit-button"),actions=detail.querySelector(".account-edit-actions"),profileForm=detail.querySelector(".account-profile-form");
+      nameInput.value=signedInAccount.name;emailInput.value=signedInAccount.email;
+      const setEditing=editing=>{nameInput.disabled=!editing;emailInput.disabled=!editing;actions.hidden=!editing;edit.hidden=editing;};
+      edit.addEventListener("click",()=>setEditing(true));
+      detail.querySelector(".account-cancel-button").addEventListener("click",()=>{nameInput.value=signedInAccount.name;emailInput.value=signedInAccount.email;setEditing(false);});
+      profileForm.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const newName=nameInput.value.trim(),newEmail=emailInput.value.trim();
+        if(!newName||!newEmail){msg.textContent="Please enter both your name and email address.";return;}
+        const save=detail.querySelector(".account-save-button");save.disabled=true;msg.textContent="Saving account changes…";
+        try{
+          if(newName!==signedInAccount.name){
+            const {error}=await db.from("profiles").update({display_name:newName}).eq("id",(await db.auth.getUser()).data.user.id);
+            if(error)throw error;
+          }
+          if(newEmail!==signedInAccount.email){
+            const {error}=await db.auth.updateUser({email:newEmail});
+            if(error)throw error;
+            msg.textContent="Name saved. Check your new email address for a verification link to complete your email change.";
+          }else{msg.textContent="Your account details have been updated.";}
+          await refreshAccount();nameInput.value=signedInAccount.name;emailInput.value=signedInAccount.email;setEditing(false);
+        }catch(error){msg.textContent=error.message||"Unable to update your account.";}
+        finally{save.disabled=false;}
+      });
+      detail.querySelector(".account-password-link").addEventListener("click",async()=>{
+        const {error}=await db.auth.resetPasswordForEmail(signedInAccount.email,{redirectTo:location.origin+location.pathname});
+        msg.textContent=error?error.message:"We've sent a password-reset link to your registered email address. Check your inbox.";
+      });
+      overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Manage your personal information and league preferences.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
     }
   });
   if(!window.supabase?.createClient){console.error("Supabase library did not load.");return;}
