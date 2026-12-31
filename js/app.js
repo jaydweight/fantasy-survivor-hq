@@ -8,7 +8,7 @@
   const signBtn=document.getElementById("accountMenuButton"),accountLabel=document.getElementById("accountMenuLabel"),accountDropdown=document.getElementById("accountDropdown"),profile=document.querySelector(".profile-row"),commissioner=document.querySelector(".commissioner-card");
   let signedInAccount=null;
   const closeAccountMenu=()=>{accountDropdown.hidden=true;signBtn?.setAttribute("aria-expanded","false");};
-  signBtn?.addEventListener("click",()=>{const opening=accountDropdown.hidden;accountDropdown.hidden=!opening;signBtn.setAttribute("aria-expanded",String(opening));});
+  signBtn?.addEventListener("click",()=>{if(!signedInAccount){open();return;}const opening=accountDropdown.hidden;accountDropdown.hidden=!opening;signBtn.setAttribute("aria-expanded",String(opening));});
   document.addEventListener("click",e=>{if(!e.target.closest(".account-menu-wrap"))closeAccountMenu();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAccountMenu();});
   accountDropdown?.addEventListener("click",async e=>{
@@ -87,7 +87,8 @@
   function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
   async function refreshAccount(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session){signedInAccount=null;accountLabel.textContent="SIGN IN";signBtn.querySelector(".account-menu-user-icon").className="bi bi-box-arrow-in-right account-menu-user-icon";accountDropdown.innerHTML='<button type="button" data-account-action="signin"><i class="bi bi-box-arrow-in-right"></i><span>Sign In</span></button>';profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
+    if(!session){signedInAccount=null;accountLabel.textContent="SIGN IN";signBtn.querySelector(".account-menu-user-icon").className="bi bi-box-arrow-in-right account-menu-user-icon";signBtn.querySelector(".account-menu-chevron").hidden=true;accountDropdown.hidden=true;accountDropdown.innerHTML="";signBtn.setAttribute("aria-expanded","false");profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
+    signBtn.querySelector(".account-menu-chevron").hidden=false;
     accountDropdown.innerHTML='<button type="button" data-account-action="details"><i class="bi bi-person-circle"></i><span>My Account</span></button><button type="button" data-account-action="notifications"><i class="bi bi-bell"></i><span>Notification Preferences</span></button><div class="account-dropdown-divider"></div><button type="button" class="account-logout" data-account-action="logout"><i class="bi bi-box-arrow-right"></i><span>Log Out</span></button>';
     const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
     if(error)console.error("Profile lookup:",error);
