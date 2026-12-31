@@ -248,3 +248,10 @@
 .episode-publish-button{width:100%;margin-top:8px}
 .episode-publish-button:disabled{opacity:.45;cursor:not-allowed}
 .episode-publish-panel .admin-message{min-height:0}
+
+/* Notification preference controls */
+.notification-preference-list{display:grid;gap:9px}
+.notification-preference-loading{margin:12px 0;color:var(--muted);font-size:11px;line-height:1.5}
+.notification-preference-list .account-notification-option{background:rgba(255,255,255,.018)}
+.notification-preference-list .account-notification-option input{width:38px;height:21px;opacity:1;cursor:pointer}
+.notification-preference-list .account-notification-option input:disabled{cursor:wait;opacity:.45}
