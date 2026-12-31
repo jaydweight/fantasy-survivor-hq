@@ -16,7 +16,6 @@
     if(!action)return;
     closeAccountMenu();
     if(action==="logout"){await db.auth.signOut();await refreshAccount();}
-    if(action==="team"){document.getElementById("my-team")?.scrollIntoView({behavior:"smooth",block:"start"});}
     if(action==="details"&&signedInAccount){
       const detail=overlay.querySelector(".account-details");
       detail.innerHTML=`
@@ -27,10 +26,6 @@
           <div class="account-edit-actions" hidden><button class="gold-button account-save-button" type="submit">SAVE CHANGES</button><button class="account-cancel-button" type="button">CANCEL</button></div>
         </form>
         <div class="account-password-section"><h4>Password</h4><button class="account-password-link" type="button">Update password</button><p>We'll send a secure password-reset link to your registered email address.</p></div>
-        <div class="account-notifications-section"><h4>Notification Preferences</h4><p>Choose which league updates you'd like to receive by email.</p>
-          <label class="account-notification-option"><span><strong>Weekly Score Updates</strong><small>Receive an email when the weekly scores and leaderboard have been updated.</small></span><input type="checkbox" disabled aria-label="Weekly score update emails (coming soon)"></label>
-          <p class="account-coming-soon">Notification preferences are coming soon.</p>
-        </div>
         <p class="account-role-line"><strong>League role:</strong> ${signedInAccount.role==="commissioner"?"Commissioner":"League member"}</p>`;
       const nameInput=detail.querySelector("#accountDisplayName"),emailInput=detail.querySelector("#accountEmailAddress"),edit=detail.querySelector(".account-edit-button"),actions=detail.querySelector(".account-edit-actions"),profileForm=detail.querySelector(".account-profile-form");
       nameInput.value=signedInAccount.name;emailInput.value=signedInAccount.email;
@@ -60,7 +55,14 @@
         const {error}=await db.auth.resetPasswordForEmail(signedInAccount.email,{redirectTo:location.origin+location.pathname});
         msg.textContent=error?error.message:"We've sent a password-reset link to your registered email address. Check your inbox.";
       });
-      overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Manage your personal information and league preferences.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
+      overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Manage your personal information and password.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
+    }
+    if(action==="notifications"&&signedInAccount){
+      const detail=overlay.querySelector(".account-details");
+      detail.innerHTML=`<div class="account-notifications-section"><p class="account-coming-soon">Notification preferences are coming soon. You will be able to choose which league updates you receive by email.</p><label class="account-notification-option"><span><strong>Weekly Score Updates</strong><small>Receive an email when the weekly scores and leaderboard have been updated.</small></span><input type="checkbox" disabled aria-label="Weekly score update emails (coming soon)"></label></div>`;
+      overlay.querySelector("#authTitle").textContent="Notification Preferences";
+      overlay.querySelector(".auth-intro").textContent="Choose how Fantasy Survivor HQ keeps you up to date.";
+      form.hidden=true;reset.hidden=true;detail.hidden=false;open();
     }
   });
   if(!window.supabase?.createClient){console.error("Supabase library did not load.");return;}
