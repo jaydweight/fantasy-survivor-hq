@@ -56,7 +56,7 @@
     if(error)console.error("Profile lookup:",error);
     const name=p?.display_name||session.user.email,role=p?.role||"player";
     signedInAccount={name,email:session.user.email||"",role};
-    const firstName=name.trim().split(/\\s+/)[0]||"Account";
+    const firstName=name.trim().split(/\s+/)[0]||"Account";
     accountLabel.textContent=firstName;signBtn.querySelector(".account-menu-user-icon").className="bi bi-person-circle account-menu-user-icon";
     profile.innerHTML='<div class="avatar"></div><div><strong></strong><small></small></div>';
     profile.querySelector(".avatar").textContent=name.slice(0,1).toUpperCase();profile.querySelector("strong").textContent=name;
