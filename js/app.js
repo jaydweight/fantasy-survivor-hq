@@ -1183,7 +1183,7 @@
           const {error:reverseError}=await db.from("score_entries").insert(reversals);
           if(reverseError){scoreMessage.textContent="Could not reverse the award: "+reverseError.message;reverse.disabled=false;return;}
           scoreMessage.textContent="Score award reversed for "+reversals.length+" team(s). Leaderboard totals will update.";
-          await Promise.all([loadScoreEntries(),loadLeaderboard()]);
+          await Promise.all([loadScoreEntries(),loadLeaderboard(),loadEpisodePublicationStatus()]);
         });
         row.appendChild(reverse);
       }else if(alreadyReversed&&group[0].id===entry.id){
@@ -1234,7 +1234,7 @@
     const rows=scoringTeams.map(team=>({season_id,episode_id,team_id:team.id,contestant_id,scoring_event_id,points,explanation}));
     const {error}=await db.from("score_entries").insert(rows);
     if(error)scoreMessage.textContent="The award was not confirmed. Database response: "+error.message;
-    else{scoreMessage.textContent="Award recorded for "+scoringTeams.length+" team"+(scoringTeams.length===1?"":"s")+". The ledger is updated.";document.getElementById("scoreExplanation").value="";await loadScoreEntries();}
+    else{scoreMessage.textContent="Award recorded for "+scoringTeams.length+" team"+(scoringTeams.length===1?"":"s")+". The ledger is updated.";document.getElementById("scoreExplanation").value="";await Promise.all([loadScoreEntries(),loadEpisodePublicationStatus()]);}
     button.disabled=false;
   });
 
