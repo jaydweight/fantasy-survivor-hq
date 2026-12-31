@@ -206,6 +206,19 @@
       list.appendChild(row);
     });
   }
+  function createContestantPhoto(contestant,extraClass=""){
+    const photo=document.createElement("div");photo.className="public-contestant-photo-placeholder"+(extraClass?" "+extraClass:"");
+    if(contestant?.image_path){
+      const {data:photoUrl}=db.storage.from("contestant-photos").getPublicUrl(contestant.image_path);
+      const image=document.createElement("img");image.src=photoUrl.publicUrl;image.alt=contestant.full_name||"Contestant";image.loading="lazy";
+      image.onerror=()=>{photo.innerHTML="";const icon=document.createElement("i");icon.className="bi bi-person";icon.setAttribute("aria-hidden","true");photo.appendChild(icon);};
+      photo.appendChild(image);
+    }else{
+      photo.setAttribute("aria-label","Contestant photo coming soon");
+      const icon=document.createElement("i");icon.className="bi bi-person";icon.setAttribute("aria-hidden","true");photo.appendChild(icon);
+    }
+    return photo;
+  }
   async function loadLeaderboard(){
     if(!leaderboardSeason||!leaderboardList)return;
     const seasonId=leaderboardSeason.value;
@@ -227,7 +240,7 @@
     const contestantIds=[...new Set([...(rosterResult.data||[]).map(r=>r.contestant_id),...entries.map(e=>e.contestant_id)].filter(Boolean))];
     const eventIds=[...new Set(entries.map(e=>e.scoring_event_id).filter(Boolean))],episodeIds=[...new Set(entries.map(e=>e.episode_id).filter(Boolean))];
     const [contestantsResult,eventsResult,episodesResult]=await Promise.all([
-      contestantIds.length?db.from("contestants").select("id,full_name").in("id",contestantIds):Promise.resolve({data:[],error:null}),
+      contestantIds.length?db.from("contestants").select("id,full_name,image_path").in("id",contestantIds):Promise.resolve({data:[],error:null}),
       eventIds.length?db.from("scoring_events").select("id,event_name").in("id",eventIds):Promise.resolve({data:[],error:null}),
       episodeIds.length?db.from("episodes").select("id,episode_number,title").in("id",episodeIds):Promise.resolve({data:[],error:null})
     ]);
@@ -260,9 +273,11 @@
         const subtotal=contestantEntries.reduce((sum,e)=>sum+(Number(e.points)||0),0);
         const block=document.createElement("div");block.className="leaderboard-contestant";
         const line=document.createElement("div");line.className="leaderboard-contestant-total";
+        const photo=createContestantPhoto(contestant,"leaderboard-contestant-photo");
         const label=document.createElement("strong");label.textContent=name;
+        const nameWrap=document.createElement("div");nameWrap.className="leaderboard-contestant-name";nameWrap.appendChild(label);
         const points=document.createElement("span");points.textContent=(subtotal>0?"+":"")+subtotal+" pts";
-        line.append(label,points);block.appendChild(line);
+        line.append(photo,nameWrap,points);block.appendChild(line);
         if(contestantEntries.length){
           contestantEntries.sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)).forEach(entry=>{
             const item=document.createElement("div");item.className="leaderboard-score-detail";
@@ -305,7 +320,7 @@
     if(slotsResult.error||scoresResult.error){rosterEl.textContent=(slotsResult.error||scoresResult.error).message;return;}
     const slots=slotsResult.data||[],scores=scoresResult.data||[];
     const ids=[...new Set(slots.map(s=>s.contestant_id).filter(Boolean))];
-    const {data:contestants,error:contestantError}=ids.length?await db.from("contestants").select("id,full_name,tribe,status").in("id",ids):{data:[],error:null};
+    const {data:contestants,error:contestantError}=ids.length?await db.from("contestants").select("id,full_name,tribe,status,image_path").in("id",ids):{data:[],error:null};
     if(contestantError){rosterEl.textContent=contestantError.message;return;}
     const byId=new Map((contestants||[]).map(c=>[c.id,c]));
     const pointsByContestant=new Map();
@@ -317,12 +332,13 @@
     slots.forEach(slot=>{
       const contestant=byId.get(slot.contestant_id);
       const card=document.createElement("div");card.className="my-team-player";
+      const photo=createContestantPhoto(contestant,"my-team-player-photo");
       const info=document.createElement("div");info.className="my-team-player-info";
       const name=document.createElement("strong");name.textContent=contestant?.full_name||"Contestant";
       const meta=document.createElement("small");meta.textContent=[contestant?.tribe||"Tribe not assigned",contestant?.status||"Status unknown"].join(" · ");
       info.append(name,meta);
       const points=document.createElement("span");const value=pointsByContestant.get(slot.contestant_id)||0;points.className="my-team-player-points";points.textContent=(value>0?"+":"")+value+" pts";
-      card.append(info,points);rosterEl.appendChild(card);
+      card.append(photo,info,points);rosterEl.appendChild(card);
     });
   }
   document.querySelectorAll('.nav-link[href="#my-team"]').forEach(link=>link.addEventListener("click",loadMyTeam));
