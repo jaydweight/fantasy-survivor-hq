@@ -235,3 +235,16 @@
 .account-notifications-section .account-coming-soon{margin:0 0 16px;font-size:12px;line-height:1.6}
 .account-notification-option{margin-top:0}
 @media(max-width:600px){.auth-overlay{padding:12px}.auth-panel{width:100%;padding:25px 20px;max-height:calc(100vh - 24px)}}
+
+/* Episode score publication */
+.episode-publish-panel{margin-top:18px;padding:14px;background:#111b14;border:1px solid var(--line);border-radius:6px}
+.episode-publish-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.episode-publish-heading strong{font-size:11px}
+.episode-publish-status{font-size:8px;letter-spacing:.8px;padding:5px 7px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+.episode-publish-status.published{color:#9cc99c;border-color:rgba(156,201,156,.35)}
+.episode-publish-status.updated{color:var(--gold-bright);border-color:rgba(213,173,91,.4)}
+.episode-publish-status.draft{color:var(--muted)}
+.episode-publish-panel .admin-muted{margin:8px 0}
+.episode-publish-button{width:100%;margin-top:8px}
+.episode-publish-button:disabled{opacity:.45;cursor:not-allowed}
+.episode-publish-panel .admin-message{min-height:0}
