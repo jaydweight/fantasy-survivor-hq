@@ -15,6 +15,7 @@
     const action=e.target.closest("[data-account-action]")?.dataset.accountAction;
     if(!action)return;
     closeAccountMenu();
+    if(action==="signin"){open();return;}
     if(action==="logout"){await db.auth.signOut();await refreshAccount();}
     if(action==="details"&&signedInAccount){
       const detail=overlay.querySelector(".account-details");
@@ -86,7 +87,8 @@
   function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
   async function refreshAccount(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session){signedInAccount=null;accountLabel.textContent="SIGN IN";signBtn.querySelector(".account-menu-user-icon").className="bi bi-box-arrow-in-right account-menu-user-icon";accountDropdown.hidden=true;signBtn.setAttribute("aria-expanded","false");profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
+    if(!session){signedInAccount=null;accountLabel.textContent="SIGN IN";signBtn.querySelector(".account-menu-user-icon").className="bi bi-box-arrow-in-right account-menu-user-icon";accountDropdown.innerHTML='<button type="button" data-account-action="signin"><i class="bi bi-box-arrow-in-right"></i><span>Sign In</span></button>';profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
+    accountDropdown.innerHTML='<button type="button" data-account-action="details"><i class="bi bi-person-circle"></i><span>My Account</span></button><button type="button" data-account-action="notifications"><i class="bi bi-bell"></i><span>Notification Preferences</span></button><div class="account-dropdown-divider"></div><button type="button" class="account-logout" data-account-action="logout"><i class="bi bi-box-arrow-right"></i><span>Log Out</span></button>';
     const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
     if(error)console.error("Profile lookup:",error);
     const name=p?.display_name||session.user.email,role=p?.role||"player";
