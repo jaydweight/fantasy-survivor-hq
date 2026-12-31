@@ -56,7 +56,18 @@
         <div class="breadcrumb-label">YOUR LEAGUE <span>/</span> OVERVIEW</div>
         <div class="topbar-actions">
           <button class="icon-button" aria-label="Notifications"><i class="bi bi-bell"></i><span class="notification-dot"></span></button>
-          <button class="sign-in-button" type="button">SIGN IN <i class="bi bi-arrow-up-right ms-2"></i></button>
+          <div class="account-menu-wrap">
+            <button class="sign-in-button" id="accountMenuButton" type="button" aria-haspopup="true" aria-expanded="false">
+              <i class="bi bi-box-arrow-in-right account-menu-user-icon" aria-hidden="true"></i><span id="accountMenuLabel">SIGN IN</span><i class="bi bi-chevron-down account-menu-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="account-dropdown" id="accountDropdown" hidden>
+              <button type="button" data-account-action="details"><i class="bi bi-person-circle"></i><span>My Account</span></button>
+              <button type="button" data-account-action="team"><i class="bi bi-people"></i><span>My Team</span></button>
+              <button type="button" data-account-action="settings"><i class="bi bi-gear"></i><span>Account Settings</span></button>
+              <div class="account-dropdown-divider"></div>
+              <button type="button" class="account-logout" data-account-action="logout"><i class="bi bi-box-arrow-right"></i><span>Log Out</span></button>
+            </div>
+          </div>
         </div>
       </header>
 
