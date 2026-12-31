@@ -5,7 +5,31 @@
   scrim?.addEventListener("click",closeMenu);
   sidebar?.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",closeMenu));
   const URL="https://hxfedasucrixqdjpjuyn.supabase.co",KEY="sb_publishable_Hr0Y6pCxNBxN7oVzLxsymA_GjqYB1zR";
-  const signBtn=document.querySelector(".sign-in-button"),profile=document.querySelector(".profile-row"),commissioner=document.querySelector(".commissioner-card");
+  const signBtn=document.getElementById("accountMenuButton"),accountLabel=document.getElementById("accountMenuLabel"),accountDropdown=document.getElementById("accountDropdown"),profile=document.querySelector(".profile-row"),commissioner=document.querySelector(".commissioner-card");
+  let signedInAccount=null;
+  const closeAccountMenu=()=>{accountDropdown.hidden=true;signBtn?.setAttribute("aria-expanded","false");};
+  signBtn?.addEventListener("click",()=>{const opening=accountDropdown.hidden;accountDropdown.hidden=!opening;signBtn.setAttribute("aria-expanded",String(opening));});
+  document.addEventListener("click",e=>{if(!e.target.closest(".account-menu-wrap"))closeAccountMenu();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAccountMenu();});
+  accountDropdown?.addEventListener("click",async e=>{
+    const action=e.target.closest("[data-account-action]")?.dataset.accountAction;
+    if(!action)return;
+    closeAccountMenu();
+    if(action==="logout"){await db.auth.signOut();await refreshAccount();}
+    if(action==="team"){document.getElementById("my-team")?.scrollIntoView({behavior:"smooth",block:"start"});}
+    if(action==="details"&&signedInAccount){
+      const detail=overlay.querySelector(".account-details");
+      detail.innerHTML="";
+      const heading=document.createElement("h3");heading.textContent="My Account";
+      const name=document.createElement("p");name.innerHTML="<strong>Name</strong>";name.append(document.createTextNode(" "+signedInAccount.name));
+      const email=document.createElement("p");email.innerHTML="<strong>Email</strong>";email.append(document.createTextNode(" "+signedInAccount.email));
+      const role=document.createElement("p");role.innerHTML="<strong>League role</strong>";role.append(document.createTextNode(" "+(signedInAccount.role==="commissioner"?"Commissioner":"League member")));
+      detail.append(heading,name,email,role);overlay.querySelector("#authTitle").textContent="My Account";overlay.querySelector(".auth-intro").textContent="Your Fantasy Survivor HQ account details.";form.hidden=true;reset.hidden=true;detail.hidden=false;open();
+    }
+    if(action==="settings"&&signedInAccount){
+      overlay.querySelector("#authTitle").textContent="Account Settings";overlay.querySelector(".auth-intro").textContent="We'll email you a secure link to reset your password.";form.hidden=false;overlay.querySelector(".account-details").hidden=true;reset.hidden=false;overlay.querySelector("#authEmail").value=signedInAccount.email;pass.value="";msg.textContent="";open();reset.click();
+    }
+  });
   if(!window.supabase?.createClient){console.error("Supabase library did not load.");return;}
   const db=window.supabase.createClient(URL,KEY);
   const overlay=document.createElement("div");overlay.className="auth-overlay";overlay.innerHTML=`
@@ -16,26 +40,28 @@
       <form id="authForm"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="username" required>
       <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
       <button class="gold-button auth-submit" type="submit">SIGN IN <i class="bi bi-arrow-right ms-2"></i></button></form>
-      <p class="auth-message" role="status"></p><button class="auth-reset" type="button">Forgot your password?</button>
+      <p class="auth-message" role="status"></p><div class="account-details" hidden></div><button class="auth-reset" type="button">Forgot your password?</button>
     </section>`;
   document.body.appendChild(overlay);
   const form=overlay.querySelector("form"),msg=overlay.querySelector(".auth-message"),pass=overlay.querySelector("#authPassword"),submit=overlay.querySelector(".auth-submit"),reset=overlay.querySelector(".auth-reset");
   let settingPassword=false;
-  const open=()=>{msg.textContent="";overlay.classList.add("show");},close=()=>overlay.classList.remove("show");
-  signBtn?.addEventListener("click",open);overlay.querySelector(".auth-close").addEventListener("click",close);
+  const open=()=>{msg.textContent="";overlay.classList.add("show");},close=()=>{overlay.classList.remove("show");form.hidden=false;overlay.querySelector(".account-details").hidden=true;overlay.querySelector("#authTitle").textContent="Welcome back.";overlay.querySelector(".auth-intro").textContent="Sign in to access your league and team.";reset.hidden=false;};
+  overlay.querySelector(".auth-close").addEventListener("click",close);
   overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
   function setupPassword(){settingPassword=true;overlay.querySelector("#authTitle").textContent="Set your password.";overlay.querySelector(".auth-intro").textContent="Choose a password for your Fantasy Survivor HQ account.";submit.textContent="SAVE PASSWORD";reset.hidden=true;pass.value="";pass.autocomplete="new-password";open();}
   async function refreshAccount(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session){profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';signBtn.textContent="SIGN IN";commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
+    if(!session){signedInAccount=null;accountLabel.textContent="SIGN IN";signBtn.querySelector(".account-menu-user-icon").className="bi bi-box-arrow-in-right account-menu-user-icon";accountDropdown.hidden=true;signBtn.setAttribute("aria-expanded","false");profile.innerHTML='<div class="avatar">?</div><div><strong>Guest preview</strong><small>Not signed in</small></div>';commissioner.hidden=true;await loadMyTeam();await loadLeagueUpdates("player");return;}
     const {data:p,error}=await db.from("profiles").select("display_name, role").eq("id",session.user.id).single();
     if(error)console.error("Profile lookup:",error);
     const name=p?.display_name||session.user.email,role=p?.role||"player";
-    profile.innerHTML='<div class="avatar"></div><div><strong></strong><small></small></div><button class="profile-signout" type="button">SIGN OUT</button>';
+    signedInAccount={name,email:session.user.email||"",role};
+    const firstName=name.trim().split(/\\s+/)[0]||"Account";
+    accountLabel.textContent=firstName;signBtn.querySelector(".account-menu-user-icon").className="bi bi-person-circle account-menu-user-icon";
+    profile.innerHTML='<div class="avatar"></div><div><strong></strong><small></small></div>';
     profile.querySelector(".avatar").textContent=name.slice(0,1).toUpperCase();profile.querySelector("strong").textContent=name;
     profile.querySelector("small").textContent=role==="commissioner"?"Commissioner":"League member";
-    commissioner.hidden=role!=="commissioner";signBtn.textContent="ACCOUNT";await loadLeagueUpdates(role);
-    profile.querySelector(".profile-signout").addEventListener("click",async()=>{await db.auth.signOut();await refreshAccount();});
+    commissioner.hidden=role!=="commissioner";await loadLeagueUpdates(role);
     await loadMyTeam();await loadBonusPlayerQuestions();
   }
   form.addEventListener("submit",async e=>{
