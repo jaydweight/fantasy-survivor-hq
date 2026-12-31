@@ -1040,10 +1040,51 @@
     const seasonId=scoreSeason.value;
     scoreEpisode.innerHTML='<option value="">Choose an episode…</option>';
     if(!seasonId)return;
-    const {data,error}=await db.from("episodes").select("id,episode_number,title,status").eq("season_id",seasonId).order("episode_number");
+    const {data,error}=await db.from("episodes").select("id,episode_number,title,status,scores_published_at").eq("season_id",seasonId).order("episode_number");
     if(error){scoreMessage.textContent=error.message;return;}
     (data||[]).forEach(ep=>{const o=document.createElement("option");o.value=ep.id;o.textContent="Episode "+ep.episode_number+(ep.title?" · "+ep.title:"")+(ep.status==="finalized"?" · Finalized":"");scoreEpisode.appendChild(o);});
+    await loadEpisodePublicationStatus();
   }
+  async function loadEpisodePublicationStatus(){
+    const episodeId=scoreEpisode.value,button=document.getElementById("publishEpisodeScoresButton");
+    const status=document.getElementById("episodePublishStatus"),description=document.getElementById("episodePublishDescription"),message=document.getElementById("episodePublishMessage");
+    if(!button||!status||!description||!message)return;
+    button.disabled=true;message.textContent="";
+    if(!episodeId){status.textContent="DRAFT";status.className="episode-publish-status draft";description.textContent="Choose an episode to review its scoring status.";button.textContent="PUBLISH WEEKLY SCORES";return;}
+    const [{data:episode,error:episodeError},{data:latest,error:latestError,count}] = await Promise.all([
+      db.from("episodes").select("id,episode_number,title,scores_published_at").eq("id",episodeId).single(),
+      db.from("score_entries").select("created_at",{count:"exact"}).eq("episode_id",episodeId).order("created_at",{ascending:false}).limit(1)
+    ]);
+    if(episodeError||latestError){message.textContent=(episodeError||latestError).message;return;}
+    const publishedAt=episode.scores_published_at;
+    const updated=publishedAt&&latest?.[0]?.created_at&&new Date(latest[0].created_at)>new Date(publishedAt);
+    const state=!publishedAt?"draft":updated?"updated":"published";
+    status.textContent=state.toUpperCase();status.className="episode-publish-status "+state;
+    const episodeLabel="Episode "+episode.episode_number+(episode.title?" · "+episode.title:"");
+    const countLabel=(count||0)+" scoring entr"+(count===1?"y":"ies")+" recorded";
+    description.textContent=countLabel+(publishedAt?" · Last published "+new Date(publishedAt).toLocaleString():" · Not yet published")+(updated?" · Scores have changed since publication.":"");
+    button.disabled=(count||0)===0;
+    button.textContent=state==="published"?"REPUBLISH WEEKLY UPDATE":"PUBLISH WEEKLY SCORES";
+    button.dataset.episodeLabel=episodeLabel;
+  }
+  document.getElementById("publishEpisodeScoresButton")?.addEventListener("click",async()=>{
+    const button=document.getElementById("publishEpisodeScoresButton"),message=document.getElementById("episodePublishMessage");
+    const episodeId=scoreEpisode.value;
+    if(!episodeId)return;
+    const label=button.dataset.episodeLabel||"this episode";
+    const status=document.getElementById("episodePublishStatus");
+    const current=status.textContent;
+    const confirmText=current==="PUBLISHED"
+      ?"Republish "+label+"? This will mark the current scores as the latest official update. Email delivery will be connected in the next step."
+      :"Publish scores for "+label+"? This will mark the current scores as the official weekly results. Email delivery will be connected in the next step.";
+    if(!confirm(confirmText))return;
+    button.disabled=true;message.textContent="Saving publication status…";
+    const {error}=await db.from("episodes").update({scores_published_at:new Date().toISOString()}).eq("id",episodeId);
+    if(error){message.textContent="Could not publish scores: "+error.message;button.disabled=false;return;}
+    message.textContent="Weekly scores marked as published. Email notifications are not connected yet.";
+    await loadEpisodePublicationStatus();
+  });
+  scoreEpisode?.addEventListener("change",loadEpisodePublicationStatus);
   async function loadScoringContestants(){
     const seasonId=scoreSeason.value;
     scoreContestant.innerHTML='<option value="">Choose a contestant…</option>';
