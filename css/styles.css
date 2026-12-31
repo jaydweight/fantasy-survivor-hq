@@ -164,3 +164,13 @@
 .commissioner-quick-nav a:hover,.commissioner-quick-nav a:focus{color:var(--gold-bright);border-color:var(--gold);background:rgba(213,173,91,.1)}
 #admin-season,#admin-players,#admin-invitations,#admin-contestants,#admin-teams,#admin-episodes,#admin-scoring,#admin-ledger,#admin-bonus{scroll-margin-top:90px}
 @media(max-width:640px){.commissioner-quick-nav{position:relative;top:auto;gap:6px;padding:10px}.commissioner-quick-nav-label{width:100%;margin-bottom:2px}.commissioner-quick-nav a{flex:1 1 calc(33.333% - 6px);justify-content:center;text-align:center;padding:8px 5px;font-size:9px}}
+
+
+/* Contestant photo upload controls */
+.contestant-photo-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.contestant-photo-button,.contestant-photo-remove{padding:6px 7px;border:1px solid rgba(213,173,91,.35);border-radius:4px;background:rgba(213,173,91,.08);color:var(--gold-bright);font-size:8px;font-weight:700;letter-spacing:.3px;cursor:pointer;white-space:nowrap}
+.contestant-photo-remove{border-color:rgba(214,104,82,.4);background:transparent;color:#e18b78}
+.contestant-photo-button:disabled,.contestant-photo-remove:disabled{opacity:.5;cursor:wait}
+.public-contestant-photo-placeholder{overflow:hidden}
+.public-contestant-photo-placeholder img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){.contestant-row{align-items:flex-start;flex-wrap:wrap}.contestant-actions{flex-wrap:wrap;justify-content:flex-end}.contestant-photo-tools{order:3;width:100%;justify-content:flex-end}}
