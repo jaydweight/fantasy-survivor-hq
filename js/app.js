@@ -1081,8 +1081,8 @@
     button.disabled=true;message.textContent="Saving publication status…";
     const {error}=await db.from("episodes").update({scores_published_at:new Date().toISOString()}).eq("id",episodeId);
     if(error){message.textContent="Could not publish scores: "+error.message;button.disabled=false;return;}
-    message.textContent="Weekly scores marked as published. Email notifications are not connected yet.";
     await loadEpisodePublicationStatus();
+    message.textContent="Weekly scores marked as published. Email notifications are not connected yet.";
   });
   scoreEpisode?.addEventListener("change",loadEpisodePublicationStatus);
   async function loadScoringContestants(){
