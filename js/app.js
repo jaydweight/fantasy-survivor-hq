@@ -344,7 +344,7 @@
     const seasonId=publicContestantSeason.value;
     if(!seasonId){publicContestantCount.textContent="0 CONTESTANTS";publicContestantList.innerHTML='<p class="admin-muted">No season is available yet.</p>';return;}
     publicContestantList.innerHTML='<p class="admin-muted">Loading the cast…</p>';
-    const {data,error}=await db.from("contestants").select("id,full_name,tribe,status").eq("season_id",seasonId).order("full_name");
+    const {data,error}=await db.from("contestants").select("id,full_name,tribe,status,image_path").eq("season_id",seasonId).order("full_name");
     if(error){publicContestantCount.textContent="CAST UNAVAILABLE";publicContestantList.innerHTML='<p class="admin-error"></p>';publicContestantList.querySelector("p").textContent=error.message;return;}
     publicContestantCount.textContent=(data?.length||0)+" CONTESTANTS";
     if(!data?.length){publicContestantList.innerHTML='<div class="empty-state"><strong>The cast has not been added yet.</strong><p>Once the commissioner enters the contestants, the full roster will appear here.</p></div>';return;}
@@ -352,8 +352,16 @@
     const statusLabel=status=>({active:"Active",eliminated:"Eliminated",winner:"Winner"})[status]||"Status unknown";
     (data||[]).forEach(contestant=>{
       const row=document.createElement("article");row.className="public-contestant-row";
-      const photo=document.createElement("div");photo.className="public-contestant-photo-placeholder";photo.setAttribute("aria-label","Contestant photo coming soon");
-      const photoIcon=document.createElement("i");photoIcon.className="bi bi-person";photoIcon.setAttribute("aria-hidden","true");photo.appendChild(photoIcon);
+      const photo=document.createElement("div");photo.className="public-contestant-photo-placeholder";
+      if(contestant.image_path){
+        const {data:photoUrl}=db.storage.from("contestant-photos").getPublicUrl(contestant.image_path);
+        const image=document.createElement("img");image.src=photoUrl.publicUrl;image.alt=contestant.full_name;image.loading="lazy";
+        image.onerror=()=>{photo.innerHTML="";const fallback=document.createElement("i");fallback.className="bi bi-person";fallback.setAttribute("aria-hidden","true");photo.appendChild(fallback);};
+        photo.appendChild(image);
+      }else{
+        photo.setAttribute("aria-label","Contestant photo coming soon");
+        const photoIcon=document.createElement("i");photoIcon.className="bi bi-person";photoIcon.setAttribute("aria-hidden","true");photo.appendChild(photoIcon);
+      }
       const info=document.createElement("div");info.className="public-contestant-info";
       const name=document.createElement("strong");name.textContent=contestant.full_name;
       const tribe=document.createElement("small");tribe.textContent=contestant.tribe||"Tribe not assigned";
@@ -574,7 +582,7 @@
     const seasonId=contestantSeason.value;
     if(!seasonId){contestantCount.textContent="0 CONTESTANTS";contestantList.innerHTML='<p class="admin-muted">Create a season first.</p>';return;}
     contestantList.innerHTML='<p class="admin-muted">Loading contestants…</p>';
-    const {data,error}=await db.from("contestants").select("id, full_name, tribe, status").eq("season_id",seasonId).order("full_name");
+    const {data,error}=await db.from("contestants").select("id, full_name, tribe, status, image_path").eq("season_id",seasonId).order("full_name");
     if(error){contestantList.innerHTML='<p class="admin-error"></p>';contestantList.querySelector("p").textContent=error.message;return;}
     contestantCount.textContent=(data?.length||0)+" CONTESTANTS";
     if(!data?.length){contestantList.innerHTML='<p class="admin-muted">No contestants entered for this season yet. Add the cast when it is announced.</p>';return;}
@@ -583,6 +591,43 @@
       const contestant=data[i];
       row.querySelector("strong").textContent=contestant.full_name;
       row.querySelector("small").textContent=contestant.tribe||"Tribe not assigned";
+      const photoTools=document.createElement("div");photoTools.className="contestant-photo-tools";
+      const photoInput=document.createElement("input");photoInput.type="file";photoInput.accept="image/jpeg,image/png,image/webp";photoInput.hidden=true;
+      const photoButton=document.createElement("button");photoButton.type="button";photoButton.className="contestant-photo-button";photoButton.textContent=contestant.image_path?"REPLACE PHOTO":"UPLOAD PHOTO";
+      const removePhotoButton=document.createElement("button");removePhotoButton.type="button";removePhotoButton.className="contestant-photo-remove";removePhotoButton.textContent="REMOVE";
+      removePhotoButton.hidden=!contestant.image_path;
+      photoTools.append(photoButton,removePhotoButton,photoInput);row.querySelector(".contestant-actions").prepend(photoTools);
+      photoButton.addEventListener("click",()=>photoInput.click());
+      photoInput.addEventListener("change",async()=>{
+        const file=photoInput.files?.[0];if(!file)return;
+        const message=document.getElementById("contestantMessage");
+        if(!["image/jpeg","image/png","image/webp"].includes(file.type)){message.textContent="Choose a JPG, PNG, or WebP image.";photoInput.value="";return;}
+        if(file.size>5*1024*1024){message.textContent="That image is larger than 5 MB. Please choose a smaller photo.";photoInput.value="";return;}
+        photoButton.disabled=true;removePhotoButton.disabled=true;message.textContent="Uploading photo for "+contestant.full_name+"…";
+        const extension=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+        const imagePath=contestant.id+"/photo."+extension;
+        const {error:uploadError}=await db.storage.from("contestant-photos").upload(imagePath,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+        if(uploadError){message.textContent="Photo upload failed: "+uploadError.message;}
+        else{
+          const {error:updateError}=await db.from("contestants").update({image_path:imagePath}).eq("id",contestant.id);
+          if(updateError){message.textContent="Photo uploaded, but its contestant record could not be updated: "+updateError.message;}
+          else{contestant.image_path=imagePath;photoButton.textContent="REPLACE PHOTO";removePhotoButton.hidden=false;message.textContent="Photo saved for "+contestant.full_name+".";await loadPublicContestants();}
+        }
+        photoButton.disabled=false;removePhotoButton.disabled=false;photoInput.value="";
+      });
+      removePhotoButton.addEventListener("click",async()=>{
+        if(!contestant.image_path||!confirm("Remove the photo for "+contestant.full_name+"?"))return;
+        photoButton.disabled=true;removePhotoButton.disabled=true;
+        const message=document.getElementById("contestantMessage");message.textContent="Removing photo…";
+        const {error:removeError}=await db.storage.from("contestant-photos").remove([contestant.image_path]);
+        if(removeError){message.textContent="Could not remove photo: "+removeError.message;}
+        else{
+          const {error:updateError}=await db.from("contestants").update({image_path:null}).eq("id",contestant.id);
+          if(updateError){message.textContent="Photo file removed, but contestant record could not be updated: "+updateError.message;}
+          else{contestant.image_path=null;photoButton.textContent="UPLOAD PHOTO";removePhotoButton.hidden=true;message.textContent="Photo removed for "+contestant.full_name+".";await loadPublicContestants();}
+        }
+        photoButton.disabled=false;removePhotoButton.disabled=false;
+      });
       const editButton=row.querySelector(".contestant-edit");
       editButton.addEventListener("click",async()=>{
         const updatedName=prompt("Update contestant name:",contestant.full_name);
