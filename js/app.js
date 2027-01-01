@@ -1092,6 +1092,23 @@
     button.textContent=state==="published"?"REPUBLISH WEEKLY UPDATE":"PUBLISH WEEKLY SCORES";
     button.dataset.episodeLabel=episodeLabel;
   }
+  document.getElementById("sendWeeklyScoreTestEmailButton")?.addEventListener("click",async()=>{
+    const button=document.getElementById("sendWeeklyScoreTestEmailButton");
+    const message=document.getElementById("episodePublishMessage");
+    if(!confirm("Send a test email only to the email address on your commissioner account? No league members will be emailed."))return;
+    button.disabled=true;
+    message.textContent="Sending test email to your account…";
+    try{
+      const {data,error}=await db.functions.invoke("send-weekly-score-updates",{body:{testOnly:true}});
+      if(error)throw error;
+      if(data?.success!==true)throw new Error(data?.error||"The test email could not be sent.");
+      message.textContent="Test email sent to "+(data.testEmail||"your account")+". Check your inbox.";
+    }catch(err){
+      message.textContent="Test email failed: "+(err?.message||"Unknown error");
+    }finally{
+      button.disabled=false;
+    }
+  });
   document.getElementById("publishEpisodeScoresButton")?.addEventListener("click",async()=>{
     const button=document.getElementById("publishEpisodeScoresButton"),message=document.getElementById("episodePublishMessage");
     const episodeId=scoreEpisode.value;
