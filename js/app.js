@@ -1092,6 +1092,39 @@
     button.textContent=state==="published"?"REPUBLISH WEEKLY UPDATE":"PUBLISH WEEKLY SCORES";
     button.dataset.episodeLabel=episodeLabel;
   }
+  document.getElementById("previewWeeklyScoreEmailsButton")?.addEventListener("click",async()=>{
+    const button=document.getElementById("previewWeeklyScoreEmailsButton");
+    const message=document.getElementById("episodePublishMessage");
+    const episodeId=scoreEpisode.value;
+    if(!episodeId){message.textContent="Choose an episode first.";return;}
+    button.disabled=true;
+    message.textContent="Preparing email and leaderboard preview…";
+    try{
+      const {data:episode,error:episodeError}=await db.from("episodes")
+        .select("scores_published_at").eq("id",episodeId).single();
+      if(episodeError)throw episodeError;
+      const {data,error}=await db.functions.invoke("send-weekly-score-updates",{
+        body:{episodeId,publishedAt:episode.scores_published_at||"preview-only",previewOnly:true}
+      });
+      if(error)throw error;
+      if(data?.success!==true)throw new Error(data?.error||"Preview could not be generated.");
+      const recipients=(data.recipients||[]).map(r=>
+        "• "+r.name+" — "+(r.emailAvailable?"email available":"NO EMAIL FOUND")
+      );
+      const standings=(data.standings||[]).map((t,i)=>
+        (i+1)+". "+t.name+" — "+t.points+" points"
+      );
+      message.textContent=
+        "PREVIEW ONLY — NO EMAILS SENT\n"+(data.season||"")+" · "+(data.episode||"")+
+        "\n\nOPTED-IN RECIPIENTS ("+(data.optedIn||0)+")\n"+
+        (recipients.join("\n")||"No opted-in members found.")+
+        "\n\nLEADERBOARD\n"+(standings.join("\n")||"No standings available.");
+    }catch(err){
+      message.textContent="Preview failed: "+(err?.message||"Unknown error");
+    }finally{
+      button.disabled=false;
+    }
+  });
   document.getElementById("sendWeeklyScoreTestEmailButton")?.addEventListener("click",async()=>{
     const button=document.getElementById("sendWeeklyScoreTestEmailButton");
     const message=document.getElementById("episodePublishMessage");
