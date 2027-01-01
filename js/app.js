@@ -1120,7 +1120,18 @@
         (recipients.join("\n")||"No opted-in members found.")+
         "\n\nLEADERBOARD\n"+(standings.join("\n")||"No standings available.");
     }catch(err){
-      message.textContent="Preview failed: "+(err?.message||"Unknown error");
+      let detail=err?.message||"Unknown error";
+      if(err?.context){
+        try{
+          const response=err.context;
+          const body=await response.clone().text();
+          if(body)detail+=" (HTTP "+response.status+"): "+body;
+        }catch(readError){
+          console.warn("Could not read Edge Function error response:",readError);
+        }
+      }
+      console.error("Weekly score preview failed:",err);
+      message.textContent="Preview failed: "+detail;
     }finally{
       button.disabled=false;
     }
