@@ -1100,14 +1100,31 @@
     const status=document.getElementById("episodePublishStatus");
     const current=status.textContent;
     const confirmText=current==="PUBLISHED"
-      ?"Republish "+label+"? This will mark the current scores as the latest official update. Email delivery will be connected in the next step."
-      :"Publish scores for "+label+"? This will mark the current scores as the official weekly results. Email delivery will be connected in the next step.";
+      ?"Republish "+label+"? This will mark the current scores as the latest official update and email members who opted in."
+      :"Publish scores for "+label+"? This will mark the current scores as the official weekly results and email members who opted in.";
     if(!confirm(confirmText))return;
     button.disabled=true;message.textContent="Saving publication status…";
-    const {error}=await db.from("episodes").update({scores_published_at:new Date().toISOString()}).eq("id",episodeId);
+    const publishedAt=new Date().toISOString();
+    const {error}=await db.from("episodes").update({scores_published_at:publishedAt}).eq("id",episodeId);
     if(error){message.textContent="Could not publish scores: "+error.message;button.disabled=false;return;}
     await loadEpisodePublicationStatus();
-    message.textContent="Weekly scores marked as published. Email notifications are not connected yet.";
+    message.textContent="Scores published. Sending weekly update emails…";
+    const {data:notificationResult,error:notificationError}=await db.functions.invoke("send-weekly-score-updates",{
+      body:{episodeId,publishedAt}
+    });
+    if(notificationError){
+      message.textContent="Scores published successfully, but email delivery could not be completed. "+notificationError.message;
+      return;
+    }
+    const sent=Number(notificationResult?.sent||0);
+    const failed=Number(notificationResult?.failed||0);
+    const skipped=Number(notificationResult?.skipped||0);
+    const optedIn=Number(notificationResult?.optedIn||0);
+    if(failed>0){
+      message.textContent="Scores published. "+sent+" email"+(sent===1?"":"s")+" sent; "+failed+" failed. "+skipped+" already sent or skipped. Check the notification delivery log.";
+    }else{
+      message.textContent="Scores published. "+sent+" weekly update email"+(sent===1?"":"s")+" sent to opted-in members"+(optedIn===0?". No members are currently opted in.":".");
+    }
   });
   scoreEpisode?.addEventListener("change",loadEpisodePublicationStatus);
   async function loadScoringContestants(){
